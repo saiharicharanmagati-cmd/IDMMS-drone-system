@@ -1,0 +1,2663 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Astramile hexacopter: whole-system 3D, flowchart and workflow</title>
+  <meta name="claude:search"
+    content="Astramile hexacopter interactive 3D model, system flowchart, ML workflow, telemetry format, communication protocols, Pixhawk 6X Pro PX4, Jetson Orin NX, ESP32 battery sensors, RealSense D455, ground station and dashboard">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#ffffff, #10191e);
+      --ink: light-dark(#121212, #e7ecef);
+      --muted: light-dark(#56616b, #9db0bb);
+      --rule: light-dark(#d6dde2, #2a3c46);
+      --panel: light-dark(#e3ecf0, #16252d);
+      --card: light-dark(#ffffff, #132129);
+      --slate: light-dark(#2e6f8e, #7db8d4);
+      --red: light-dark(#e3120b, #ff6a5c);
+      --soft: light-dark(#f4f7f9, #1a2a33);
+      --l-dash: light-dark(#2e6f8e, #7db8d4);
+      --l-gcs: light-dark(#4b5d9e, #9eaef0);
+      --l-link: light-dark(#7a4f9a, #c9a3e6);
+      --l-jet: light-dark(#2f7d4f, #7fd1a0);
+      --l-fc: light-dark(#c0331f, #ff8a78);
+      --l-esp: light-dark(#9a6a00, #e6bf5c);
+      --l-bat: light-dark(#6b4f3a, #d1ad91);
+      --serif: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
+      --sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      --mono: ui-monospace, "SF Mono", Consolas, "Cascadia Mono", monospace
+    }
+
+    :root[data-theme=light] {
+      color-scheme: light
+    }
+
+    :root[data-theme=dark] {
+      color-scheme: dark
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.55 var(--sans)
+    }
+
+    .wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 18px 60px
+    }
+
+    h1,
+    h2,
+    h3 {
+      font-family: var(--serif);
+      font-weight: 600;
+      line-height: 1.2;
+      margin: 0
+    }
+
+    h1 {
+      font-size: clamp(24px, 3.4vw, 34px)
+    }
+
+    h2 {
+      font-size: 22px;
+      margin: 30px 0 10px
+    }
+
+    h3 {
+      font-size: 18px;
+      margin: 22px 0 8px
+    }
+
+    h4 {
+      font: 600 13px/1.3 var(--sans);
+      margin: 14px 0 4px;
+      color: var(--muted)
+    }
+
+    p {
+      margin: 6px 0
+    }
+
+    .lede {
+      color: var(--muted);
+      max-width: 820px;
+      margin-top: 8px
+    }
+
+    .rule {
+      height: 3px;
+      background: var(--red);
+      width: 56px;
+      margin: 0 0 12px
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 18px 0 16px;
+      border-bottom: 1px solid var(--rule)
+    }
+
+    .tabs button {
+      min-height: 44px;
+      padding: 8px 16px;
+      border: 0;
+      background: none;
+      border-bottom: 3px solid transparent;
+      font-weight: 600;
+      color: var(--muted)
+    }
+
+    .tabs button[aria-selected=true] {
+      color: var(--ink);
+      border-bottom-color: var(--red)
+    }
+
+    .btn {
+      min-height: 44px;
+      padding: 8px 14px;
+      border: 1px solid var(--rule);
+      background: var(--card);
+      border-radius: 8px;
+      font-weight: 600
+    }
+
+    .btn:hover {
+      border-color: var(--slate)
+    }
+
+    .btn.primary {
+      background: var(--red);
+      border-color: var(--red);
+      color: #fff
+    }
+
+    .btn[aria-pressed=true] {
+      background: var(--slate);
+      border-color: var(--slate);
+      color: #fff
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center
+    }
+
+    .note {
+      font-size: 13px;
+      color: var(--muted)
+    }
+
+    .chip {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--panel);
+      color: var(--slate)
+    }
+
+    code,
+    .mono {
+      font-family: var(--mono);
+      font-size: 13px
+    }
+
+    pre {
+      font: 12.5px/1.5 var(--mono);
+      background: var(--soft);
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      padding: 12px;
+      overflow: auto;
+      margin: 8px 0
+    }
+
+    .tbl {
+      overflow-x: auto;
+      margin: 8px 0
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 13.5px
+    }
+
+    th,
+    td {
+      text-align: left;
+      vertical-align: top;
+      padding: 7px 9px;
+      border-bottom: 1px solid var(--rule)
+    }
+
+    th {
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--soft)
+    }
+
+    /* 3D */
+    .g3 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 16px
+    }
+
+    @media (max-width:960px) {
+      .g3 {
+        grid-template-columns: 1fr
+      }
+    }
+
+    .stage {
+      position: relative;
+      height: min(72vh, 640px);
+      min-height: 430px;
+      background: var(--panel);
+      border-radius: 12px;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none
+    }
+
+    .stage canvas {
+      display: block;
+      width: 100%;
+      height: 100%
+    }
+
+    .tools {
+      position: absolute;
+      left: 10px;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      pointer-events: none
+    }
+
+    .tools .btn {
+      pointer-events: auto;
+      background: color-mix(in srgb, var(--card) 88%, transparent)
+    }
+
+    .tools .btn.primary {
+      background: var(--red)
+    }
+
+    .tour {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      display: none;
+      gap: 8px;
+      align-items: center;
+      background: color-mix(in srgb, var(--card) 92%, transparent);
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      padding: 6px
+    }
+
+    .tour.on {
+      display: flex
+    }
+
+    .tour .t {
+      flex: 1;
+      min-width: 0;
+      font-size: 14px
+    }
+
+    .tour .t b {
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis
+    }
+
+    .tip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--ink);
+      color: var(--bg);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      display: none;
+      white-space: nowrap
+    }
+
+    .tag3d {
+      position: absolute;
+      pointer-events: none;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      background: var(--red);
+      padding: 3px 9px;
+      border-radius: 6px;
+      display: none;
+      white-space: nowrap;
+      transform: translate(-50%, -140%)
+    }
+
+    .hint {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      font-size: 12px;
+      color: var(--muted)
+    }
+
+    .tour.on~.hint {
+      display: none
+    }
+
+    .fallback {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 30px;
+      text-align: center;
+      color: var(--muted)
+    }
+
+    .side {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0
+    }
+
+    .card {
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      background: var(--card);
+      padding: 14px 16px
+    }
+
+    .info h3 {
+      margin: 6px 0 4px
+    }
+
+    .info ul {
+      margin: 4px 0;
+      padding-left: 18px
+    }
+
+    .info li {
+      margin: 2px 0
+    }
+
+    .info table {
+      font-size: 13px
+    }
+
+    .info td:first-child {
+      font-weight: 600;
+      width: 42%
+    }
+
+    .plist {
+      max-height: 420px;
+      overflow: auto;
+      padding: 6px 10px
+    }
+
+    .plist h4 {
+      margin: 10px 4px 4px
+    }
+
+    .plist button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      min-height: 44px;
+      padding: 8px 10px;
+      border: 0;
+      border-radius: 8px;
+      background: none
+    }
+
+    .plist button:hover {
+      background: var(--soft)
+    }
+
+    .plist button.on {
+      background: var(--panel);
+      color: var(--slate);
+      font-weight: 600
+    }
+
+    .v3d {
+      margin-top: 10px
+    }
+
+    /* map */
+    figure {
+      margin: 10px 0
+    }
+
+    figcaption {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 6px
+    }
+
+    .map {
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      background: var(--card);
+      padding: 8px;
+      overflow-x: auto
+    }
+
+    .map svg {
+      display: block;
+      width: 100%;
+      min-width: 900px;
+      height: auto;
+      color: var(--ink)
+    }
+
+    .map .zone {
+      fill: none;
+      stroke: var(--rule);
+      stroke-width: 1.5;
+      stroke-dasharray: 6 5
+    }
+
+    .map .zt {
+      font: 600 13px var(--sans);
+      fill: var(--muted)
+    }
+
+    .map .node rect {
+      fill: var(--soft);
+      stroke: currentColor;
+      stroke-width: 1.2
+    }
+
+    .map .node {
+      cursor: pointer
+    }
+
+    .map .node:hover rect,
+    .map .node.on rect {
+      stroke: var(--red);
+      stroke-width: 2.2
+    }
+
+    .map .node.key rect {
+      fill: var(--panel)
+    }
+
+    .map .nt {
+      font: 600 13px var(--sans);
+      fill: currentColor;
+      text-anchor: middle
+    }
+
+    .map .ns {
+      font: 11.5px var(--sans);
+      fill: var(--muted);
+      text-anchor: middle
+    }
+
+    .map .edge {
+      cursor: pointer
+    }
+
+    .map .edge .ln {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.4
+    }
+
+    .map .edge .hit {
+      fill: none;
+      stroke: transparent;
+      stroke-width: 14
+    }
+
+    .map .edge:hover .ln,
+    .map .edge.on .ln {
+      stroke: var(--red);
+      stroke-width: 2.6
+    }
+
+    .map .el {
+      font: 11.5px var(--sans);
+      fill: currentColor;
+      paint-order: stroke;
+      stroke: var(--card);
+      stroke-width: 4px;
+      stroke-linejoin: round
+    }
+
+    .map .el.m {
+      text-anchor: middle
+    }
+
+    .map .el.e {
+      text-anchor: end
+    }
+
+    .map .radio .ln {
+      stroke-dasharray: 5 4
+    }
+
+    .det {
+      margin-top: 10px;
+      min-height: 80px
+    }
+
+    .det table td:first-child {
+      width: 160px;
+      font-weight: 600
+    }
+
+    /* tree */
+    .tree {
+      margin-top: 10px
+    }
+
+    .tree ul {
+      list-style: none;
+      margin: 0 0 0 14px;
+      padding: 0 0 0 20px;
+      border-left: 1px solid var(--rule)
+    }
+
+    .tree>ul {
+      margin-left: 0;
+      padding-left: 0;
+      border-left: 0
+    }
+
+    .tree li {
+      position: relative;
+      margin: 6px 0
+    }
+
+    .tree ul ul>li::before {
+      content: "";
+      position: absolute;
+      left: -20px;
+      top: 22px;
+      width: 16px;
+      border-top: 1px solid var(--rule)
+    }
+
+    .tree .nb {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      width: 100%;
+      max-width: 760px;
+      text-align: left;
+      min-height: 44px;
+      padding: 8px 12px;
+      border: 1px solid var(--rule);
+      border-radius: 9px;
+      background: var(--card)
+    }
+
+    .tree .nb:hover {
+      border-color: var(--slate)
+    }
+
+    .tree .nb .ar {
+      flex: none;
+      width: 14px;
+      color: var(--muted);
+      transition: transform .15s
+    }
+
+    .tree li.open>.nb .ar {
+      transform: rotate(90deg)
+    }
+
+    .tree .nb .lb {
+      font-weight: 600
+    }
+
+    .tree .nb .dt {
+      display: block;
+      font-weight: 400;
+      font-size: 13px;
+      color: var(--muted)
+    }
+
+    .tree li.leaf>.nb .ar {
+      visibility: hidden
+    }
+
+    .tree li:not(.open)>ul {
+      display: none
+    }
+
+    .tree .d1>.nb {
+      border-left: 4px solid var(--slate)
+    }
+
+    .tree .root>.nb {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink)
+    }
+
+    .tree .root>.nb .dt {
+      color: color-mix(in srgb, var(--bg) 75%, transparent)
+    }
+
+    .tree .root>.nb .ar {
+      color: var(--bg)
+    }
+
+    .tree li.fresh>.nb {
+      animation: pop .45s ease
+    }
+
+    @keyframes pop {
+      from {
+        background: var(--panel)
+      }
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+      .tree li.fresh>.nb {
+        animation: none
+      }
+    }
+
+    /* workflow */
+    .chain {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin: 8px 0
+    }
+
+    .chain span {
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      padding: 6px 10px;
+      background: var(--card);
+      font-size: 13.5px
+    }
+
+    .chain i {
+      color: var(--muted);
+      font-style: normal
+    }
+
+    .lanes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0
+    }
+
+    .ln-chip {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      color: #fff;
+      white-space: nowrap
+    }
+
+    .k-dash {
+      background: var(--l-dash)
+    }
+
+    .k-gcs {
+      background: var(--l-gcs)
+    }
+
+    .k-link {
+      background: var(--l-link)
+    }
+
+    .k-jet {
+      background: var(--l-jet)
+    }
+
+    .k-fc {
+      background: var(--l-fc)
+    }
+
+    .k-esp {
+      background: var(--l-esp)
+    }
+
+    .k-bat {
+      background: var(--l-bat)
+    }
+
+    :root .ln-chip {
+      color: light-dark(#fff, #10191e)
+    }
+
+    .wfbar {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--bg);
+      padding: 8px 0;
+      border-bottom: 1px solid var(--rule)
+    }
+
+    .steps {
+      display: grid;
+      gap: 10px;
+      margin-top: 8px
+    }
+
+    .step {
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      gap: 12px;
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      background: var(--card);
+      padding: 12px 14px;
+      transition: opacity .2s
+    }
+
+    .step .num {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      background: var(--panel);
+      color: var(--slate)
+    }
+
+    .step h4 {
+      font: 600 16px/1.3 var(--serif);
+      color: var(--ink);
+      margin: 2px 0 4px
+    }
+
+    .step .more {
+      display: none;
+      margin-top: 8px;
+      font-size: 14px
+    }
+
+    .step .more ul {
+      margin: 4px 0;
+      padding-left: 18px
+    }
+
+    .step.open .more {
+      display: block
+    }
+
+    .step .tg {
+      min-height: 44px;
+      border: 0;
+      background: none;
+      color: var(--slate);
+      font-weight: 600;
+      padding: 0
+    }
+
+    .steps.playing .step {
+      opacity: .32
+    }
+
+    .steps.playing .step.cur {
+      opacity: 1;
+      outline: 2px solid var(--red);
+      outline-offset: 1px
+    }
+
+    .steps.playing .step.done {
+      opacity: .75
+    }
+
+    .phase {
+      font: 600 13px var(--sans);
+      color: var(--muted);
+      margin: 16px 0 0;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--rule)
+    }
+
+    /* frame bytes */
+    .bytes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      margin: 10px 0
+    }
+
+    .bytes div {
+      flex: var(--w) 1 0;
+      min-width: 72px;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      padding: 6px;
+      background: var(--soft);
+      text-align: center
+    }
+
+    .bytes div b {
+      display: block;
+      font-family: var(--mono);
+      font-size: 13px
+    }
+
+    .bytes div span {
+      display: block;
+      font-size: 12px
+    }
+
+    .bytes div i {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      font-style: normal
+    }
+
+    .bytes .pl {
+      background: var(--panel);
+      border-color: var(--slate)
+    }
+
+    .two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px
+    }
+
+    @media (max-width:860px) {
+      .two {
+        grid-template-columns: 1fr
+      }
+    }
+
+    .callout {
+      border-left: 4px solid var(--red);
+      background: var(--soft);
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+      margin: 10px 0
+    }
+
+    .toc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 6px 0 4px
+    }
+
+    .toc a {
+      font-size: 13px;
+      color: var(--slate);
+      text-decoration: none;
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      padding: 6px 12px;
+      min-height: 32px
+    }
+
+    [hidden] {
+      display: none !important
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="rule"></div>
+    <h1>Astramile hexacopter: the whole system</h1>
+    <p class="lede">Everything in the drone, the radios, the ground station and the dashboard, in three linked views. In
+      the 3D view, press <b>Drone</b> to walk through every part step by step. The flowchart shows who talks to whom and
+      over which protocol. The workflow follows one mission from choosing an ML model on the dashboard to the logs
+      afterwards. The aircraft stays in one place in every view: nothing here shows it flying from point to point. Not
+      part of this build: radar, LiDAR, thermal or RGB gimbal, optical flow, rangefinder, wind sensor and the IP video
+      datalink.</p>
+
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button role="tab" data-tab="3d" aria-selected="true">3D drone</button>
+      <button role="tab" data-tab="flowchart" aria-selected="false">Flowchart</button>
+      <button role="tab" data-tab="workflow" aria-selected="false">Workflow</button>
+      <button role="tab" data-tab="data" aria-selected="false">Telemetry, protocols and answers</button>
+    </nav>
+
+    <!-- ============ 3D ============ -->
+    <section id="p-3d" role="tabpanel">
+      <div class="g3">
+        <div>
+          <div class="stage" id="stage">
+            <div class="tools">
+              <button class="btn primary" id="bDrone">Drone: show step by step</button>
+              <button class="btn" id="bExplode" aria-pressed="false">Explode layers</button>
+              <button class="btn" id="bSpin" aria-pressed="false">Spin props</button>
+              <button class="btn" id="bReset">Reset view</button>
+            </div>
+            <div class="tour" id="tour">
+              <button class="btn" id="tPrev" aria-label="Previous part">Prev</button>
+              <div class="t"><span class="note" id="tCount">Step 1 of 21</span><b id="tName">Frame</b></div>
+              <button class="btn" id="tAuto" aria-pressed="false">Auto</button>
+              <button class="btn primary" id="tNext" aria-label="Next part">Next</button>
+              <button class="btn" id="tClose" aria-label="Close tour">Close</button>
+            </div>
+            <div class="hint" id="hint">Drag to rotate · scroll or pinch to zoom · click a part</div>
+            <div class="tip" id="tip"></div>
+            <div class="tag3d" id="tag"></div>
+            <div class="fallback" id="fallback" hidden>The 3D engine (Three.js) could not load, so the 3D model is not
+              shown. The part list on the right still works, and so do the other tabs.</div>
+          </div>
+          <p class="note">The model follows the layout of your CAD/STL set (ZD850-class frame, 4006 motors, 16-inch
+            props, 6S 15 Ah pack on the top plate under the clear canopy, Jetson and the D455 servo pan cradle under the
+            bottom plate, GNSS mast with airspeed and BME280, braced landing gear). It is a simplified drawing, not a
+            CAD export. <b>Explode layers</b> spreads the layers vertically so you can see inside; the aircraft itself
+            does not move.</p>
+        </div>
+        <div class="side">
+          <div class="card info" id="info" aria-live="polite">
+            <span class="chip">Start here</span>
+            <h3>Click any part</h3>
+            <p>Or press <b>Drone: show step by step</b> to go through all 21 parts on the hexacopter in build order.
+              Each part shows what it does, its specification, what it connects to (and over which protocol) and what
+              data it produces.</p>
+            <p class="note">The flight controller card also lists everything built into the Pixhawk (IMUs, barometers,
+              compass). The Jetson card lists every script and its language.</p>
+          </div>
+          <div class="card plist" id="plist" aria-label="Parts list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FLOWCHART ============ -->
+    <section id="p-flowchart" role="tabpanel" hidden>
+      <h2 style="margin-top:4px">Connection map: who talks to whom, and how</h2>
+      <p class="lede" style="margin-top:0">Click a box for the hardware, or click a line for its protocol, data rate and
+        what it carries. Solid lines are wires; dashed lines are radio.</p>
+      <figure class="map">
+        <svg viewBox="0 0 1200 620" role="img"
+          aria-label="Connection map: the Pixhawk flight controller connects to the GNSS, CAN sensors, ESCs, RC receiver, Remote ID and the SiK radio. The Jetson connects to the flight controller over MAVLink and uXRCE-DDS, to the RealSense camera over USB 3, and to the ESP32 sensor node over USB serial. The radios carry data to the ground station laptop, which decodes MAVLink into JSON and pushes it over WebSocket to the dashboard."
+          id="map">
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+              orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor" />
+            </marker>
+          </defs>
+          <rect class="zone" x="8" y="34" width="712" height="580" rx="10" />
+          <text class="zt" x="18" y="24">On the drone</text>
+          <rect class="zone" x="880" y="34" width="312" height="580" rx="10" />
+          <text class="zt" x="890" y="24">Ground control station</text>
+          <text class="zt" x="800" y="24" text-anchor="middle">Radio links</text>
+
+          <!-- edges first (under nodes) -->
+          <g class="edge radio" data-link="e_rc">
+            <path class="hit" d="M895,92 H840 V48 H100 V70" />
+            <path class="ln" d="M895,92 H840 V48 H100 V70" marker-end="url(#ah)" /><text class="el m" x="470"
+              y="44">ELRS 2.4 GHz radio</text>
+          </g>
+          <g class="edge" data-link="e_rcin">
+            <path class="hit" d="M180,95 H270" />
+            <path class="ln" d="M180,95 H270" marker-end="url(#ah)" /><text class="el m" x="225" y="89">CRSF</text>
+          </g>
+          <g class="edge" data-link="e_gnss">
+            <path class="hit" d="M180,165 H270" />
+            <path class="ln" d="M180,165 H270" marker-start="url(#ah)" marker-end="url(#ah)" /><text class="el m"
+              x="225" y="159">UART</text>
+          </g>
+          <g class="edge" data-link="e_can">
+            <path class="hit" d="M180,235 H270" />
+            <path class="ln" d="M180,235 H270" marker-start="url(#ah)" marker-end="url(#ah)" /><text class="el m"
+              x="225" y="229">DroneCAN</text>
+          </g>
+          <g class="edge" data-link="e_esc">
+            <path class="hit" d="M270,305 H180" />
+            <path class="ln" d="M270,305 H180" marker-end="url(#ah)" /><text class="el m" x="225"
+              y="299">DShot600</text>
+          </g>
+          <g class="edge" data-link="e_rid">
+            <path class="hit" d="M180,375 H270" />
+            <path class="ln" d="M180,375 H270" marker-start="url(#ah)" marker-end="url(#ah)" /><text class="el m"
+              x="225" y="369">CAN</text>
+          </g>
+          <g class="edge" data-link="e_tel2">
+            <path class="hit" d="M440,200 H530" />
+            <path class="ln" d="M440,200 H530" marker-start="url(#ah)" marker-end="url(#ah)" /><text class="el m"
+              x="485" y="193">MAVLink 2</text><text class="el m" x="485" y="216">UART 921600</text>
+          </g>
+          <g class="edge" data-link="e_dds">
+            <path class="hit" d="M440,280 H530" />
+            <path class="ln" d="M440,280 H530" marker-start="url(#ah)" marker-end="url(#ah)" /><text class="el m"
+              x="485" y="273">uXRCE-DDS</text><text class="el m" x="485" y="296">Ethernet</text>
+          </g>
+          <g class="edge" data-link="e_d455">
+            <path class="hit" d="M615,120 V160" />
+            <path class="ln" d="M615,120 V160" marker-end="url(#ah)" /><text class="el" x="624" y="145">USB 3</text>
+          </g>
+          <g class="edge" data-link="e_esp">
+            <path class="hit" d="M615,380 V330" />
+            <path class="ln" d="M615,380 V330" marker-start="url(#ah)" marker-end="url(#ah)" /><text class="el" x="624"
+              y="360">USB serial</text>
+          </g>
+          <g class="edge" data-link="e_sens">
+            <path class="hit" d="M615,480 V424" />
+            <path class="ln" d="M615,480 V424" marker-end="url(#ah)" /><text class="el e" x="606" y="468">I²C · ADC ·
+              PWM</text>
+          </g>
+          <g class="edge" data-link="e_tel1">
+            <path class="hit" d="M355,400 V430" />
+            <path class="ln" d="M355,400 V430" marker-start="url(#ah)" marker-end="url(#ah)" /><text class="el" x="364"
+              y="420">TELEM1</text>
+          </g>
+          <g class="edge radio" data-link="e_sik">
+            <path class="hit" d="M440,440 H860 V172 H895" />
+            <path class="ln" d="M440,440 H860 V172 H895" marker-start="url(#ah)" marker-end="url(#ah)" /><text
+              class="el m" x="790" y="433">433 MHz · MAVLink 2</text>
+          </g>
+          <g class="edge radio" data-link="e_ridb">
+            <path class="hit" d="M100,400 V598 H870 V578 H895" />
+            <path class="ln" d="M100,400 V598 H870 V578 H895" marker-end="url(#ah)" /><text class="el m" x="500"
+              y="592">Wi-Fi / Bluetooth broadcast · OpenDroneID</text>
+          </g>
+          <g class="edge" data-link="e_usb1">
+            <path class="hit" d="M1037,194 V230" />
+            <path class="ln" d="M1037,194 V230" marker-start="url(#ah)" marker-end="url(#ah)" /><text class="el"
+              x="1046" y="217">USB</text>
+          </g>
+          <g class="edge" data-link="e_udp">
+            <path class="hit" d="M1037,310 V345" />
+            <path class="ln" d="M1037,310 V345" marker-start="url(#ah)" marker-end="url(#ah)" /><text class="el"
+              x="1046" y="332">UDP 14550</text>
+          </g>
+          <g class="edge" data-link="e_ws">
+            <path class="hit" d="M1037,415 V450" />
+            <path class="ln" d="M1037,415 V450" marker-start="url(#ah)" marker-end="url(#ah)" /><text class="el"
+              x="1046" y="437">WebSocket JSON · REST</text>
+          </g>
+
+          <!-- drone column A -->
+          <g class="node" data-part="rc">
+            <rect x="20" y="70" width="160" height="50" rx="6" /><text class="nt" x="100" y="91">ELRS RC
+              receiver</text><text class="ns" x="100" y="108">pilot stick input</text>
+          </g>
+          <g class="node" data-part="gnss">
+            <rect x="20" y="140" width="160" height="50" rx="6" /><text class="nt" x="100" y="161">RTK GNSS +
+              compass</text><text class="ns" x="100" y="178">mosaic-X5 · on mast</text>
+          </g>
+          <g class="node" data-part="pdb">
+            <rect x="20" y="210" width="160" height="50" rx="6" /><text class="nt" x="100" y="231">PM08-CAN ·
+              DLVR</text><text class="ns" x="100" y="248">power module · airspeed</text>
+          </g>
+          <g class="node" data-part="escs">
+            <rect x="20" y="280" width="160" height="50" rx="6" /><text class="nt" x="100" y="301">6 ESC → 6
+              motors</text><text class="ns" x="100" y="318">4006 380KV · 16 in</text>
+          </g>
+          <g class="node" data-part="rid">
+            <rect x="20" y="350" width="160" height="50" rx="6" /><text class="nt" x="100" y="371">Remote ID</text><text
+              class="ns" x="100" y="388">ESP32-C3 · broadcast</text>
+          </g>
+          <!-- FC -->
+          <g class="node key" data-part="fc">
+            <rect x="270" y="70" width="170" height="330" rx="8" />
+            <text class="nt" x="355" y="96">Pixhawk 6X Pro</text><text class="ns" x="355" y="114">PX4 firmware
+              (NuttX)</text>
+            <text class="ns" x="355" y="156">3× IMU · 2× baro · mag</text>
+            <text class="ns" x="355" y="182">uORB → EKF2</text>
+            <text class="ns" x="355" y="208">commander · navigator</text>
+            <text class="ns" x="355" y="234">control allocator (hexa X)</text>
+            <text class="ns" x="355" y="260">mavlink · uxrce_dds_client</text>
+            <text class="ns" x="355" y="286">battery_status · failsafe</text>
+            <text class="ns" x="355" y="312">logger → .ulg on SD card</text>
+            <text class="ns" x="355" y="360">the only unit that</text><text class="ns" x="355" y="376">commands the
+              motors</text>
+          </g>
+          <g class="node" data-part="sik">
+            <rect x="270" y="430" width="170" height="50" rx="6" /><text class="nt" x="355" y="451">SiK radio
+              (air)</text><text class="ns" x="355" y="468">433 MHz · 500 mW</text>
+          </g>
+          <!-- column C -->
+          <g class="node" data-part="d455">
+            <rect x="530" y="70" width="170" height="50" rx="6" /><text class="nt" x="615" y="91">RealSense
+              D455</text><text class="ns" x="615" y="108">RGB + depth + IMU</text>
+          </g>
+          <g class="node key" data-part="jetson">
+            <rect x="530" y="160" width="170" height="170" rx="8" />
+            <text class="nt" x="615" y="184">Jetson Orin NX 16GB</text><text class="ns" x="615" y="202">Ubuntu · ROS
+              2</text>
+            <text class="ns" x="615" y="232">mavlink-router</text>
+            <text class="ns" x="615" y="254">supervisor (Python)</text>
+            <text class="ns" x="615" y="276">3 models · TensorRT</text>
+            <text class="ns" x="615" y="298">video recorded on NVMe</text>
+            <text class="ns" x="615" y="320">recorder → NVMe</text>
+          </g>
+          <g class="node" data-part="esp32">
+            <rect x="530" y="380" width="170" height="44" rx="6" /><text class="nt" x="615" y="399">ESP32-S3
+              node</text><text class="ns" x="615" y="416">C++ firmware</text>
+          </g>
+          <g class="node" data-part="bms">
+            <rect x="530" y="480" width="170" height="52" rx="6" /><text class="nt" x="615" y="501">INA226 V/I · NTC
+              temp</text><text class="ns" x="615" y="519">BME280 · 360° servo</text>
+          </g>
+          <!-- ground -->
+          <g class="node" data-part="rctx">
+            <rect x="895" y="70" width="285" height="44" rx="6" /><text class="nt" x="1037" y="89">RadioMaster TX16S Mk
+              II</text><text class="ns" x="1037" y="106">pilot transmitter · ELRS</text>
+          </g>
+          <g class="node" data-part="sikg">
+            <rect x="895" y="150" width="285" height="44" rx="6" /><text class="nt" x="1037" y="169">SiK ground
+              radio</text><text class="ns" x="1037" y="186">433 MHz · USB to laptop</text>
+          </g>
+          <g class="node key" data-part="laptop">
+            <rect x="895" y="230" width="285" height="80" rx="8" /><text class="nt" x="1037" y="252">GCS
+              laptop</text><text class="ns" x="1037" y="272">QGroundControl · mavlink-router</text><text class="ns"
+              x="1037" y="292">RTK base / NTRIP → RTCM · .tlog</text>
+          </g>
+          <g class="node key" data-part="server">
+            <rect x="895" y="345" width="285" height="70" rx="8" /><text class="nt" x="1037" y="366">GCS
+              server</text><text class="ns" x="1037" y="385">MAVLink decode → JSON</text><text class="ns" x="1037"
+              y="403">FastAPI · PostgreSQL · M27 API</text>
+          </g>
+          <g class="node key" data-part="dash">
+            <rect x="895" y="450" width="285" height="70" rx="8" /><text class="nt" x="1037" y="471">Dashboard
+              (browser)</text><text class="ns" x="1037" y="490">segment A→B · ML model choice</text><text class="ns"
+              x="1037" y="508">live tiles · detections · logs</text>
+          </g>
+          <g class="node" data-part="ridrx">
+            <rect x="895" y="560" width="285" height="36" rx="6" /><text class="nt" x="1037" y="583">Remote ID
+              receiver</text>
+          </g>
+        </svg>
+        <figcaption>Flight data leaves the Pixhawk on two paths: down the 433 MHz SiK link to QGroundControl, and over
+          TELEM2 to the Jetson. The Jetson adds ESP32 sensor values and ML results, then sends them down the same
+          MAVLink path. Video is recorded on the Jetson and downloaded after landing.</figcaption>
+      </figure>
+      <div class="card det" id="det" aria-live="polite"><span class="chip">Details</span>
+        <p>Click a box or a line in the map.</p>
+      </div>
+
+      <h2>Drone system mind map</h2>
+      <p class="lede" style="margin-top:0">Press <b>Drone</b> to open the tree one item at a time, as in your mind map.
+        You can also click any item to open or close it.</p>
+      <div class="row">
+        <button class="btn primary" id="trDrone">Drone: reveal step by step</button>
+        <button class="btn" id="trNext">Next item</button>
+        <button class="btn" id="trBranch">Next branch</button>
+        <button class="btn" id="trAll">Show all</button>
+        <button class="btn" id="trNone">Collapse</button>
+      </div>
+      <div class="tree" id="tree"></div>
+    </section>
+
+    <!-- ============ WORKFLOW ============ -->
+    <section id="p-workflow" role="tabpanel" hidden>
+      <h2 style="margin-top:4px">Recommended pipeline</h2>
+      <div class="chain">
+        <span>Dashboard: segment A→B, time, model, data</span><i>→</i>
+        <span>Job JSON to Jetson (REST, before take-off)</span><i>→</i>
+        <span>Supervisor checks position, time, altitude</span><i>→</i>
+        <span>TensorRT model on D455 frames</span><i>→</i>
+        <span>Summary in MAVLink 2 over 433 MHz</span><i>→</i>
+        <span>GCS decodes to JSON</span><i>→</i>
+        <span>WebSocket to dashboard</span><i>→</i>
+        <span>Logs and database</span>
+      </div>
+      <div class="callout"><b>Why this pipeline.</b> Models are loaded and checked on the ground, so nothing large is
+        sent over the slow 433 MHz link. The Jetson starts a model by itself when the aircraft is inside segment A→B and
+        inside the time window, so the model still runs if the link drops. The flight controller and PX4 failsafes never
+        depend on the ML stack. The dashboard only switches models on or off; it never sends flight commands.</div>
+      <div class="lanes" aria-label="Lane colours">
+        <span class="ln-chip k-dash">Dashboard</span><span class="ln-chip k-gcs">GCS</span><span
+          class="ln-chip k-link">Radio link</span><span class="ln-chip k-jet">Jetson</span><span
+          class="ln-chip k-fc">Flight controller</span><span class="ln-chip k-esp">ESP32 sensors</span><span
+          class="ln-chip k-bat">Battery / Module 27</span>
+      </div>
+      <div class="wfbar row">
+        <button class="btn primary" id="wPlay">Play step by step</button>
+        <button class="btn" id="wPrev">Prev</button>
+        <button class="btn" id="wNext">Next</button>
+        <button class="btn" id="wAll">Show all</button>
+        <button class="btn" id="wOpen">Open all details</button>
+        <span class="note" id="wCount"></span>
+      </div>
+      <div id="steps"></div>
+
+      <h3>Job file the dashboard sends to the Jetson (example)</h3>
+      <pre>{
+  "job_id": "JOB-0142",
+  "vehicle": "AST-HEX-01",
+  "mission_id": "MSN-2026-12-24-01",
+  "always_on": ["maintenance", "battery_weather"],
+  "segments": [{
+    "name": "A-B",
+    "start_wp": 3, "end_wp": 7,          // mission waypoints A and B
+    "corridor_m": 40,                    // half-width of the A→B corridor
+    "time_window": ["10:30", "10:50"],   // local time, +05:30
+    "min_rel_alt_m": 15,
+    "models": [{ "id": "yolo-vehicle-person", "version": "3.1",
+                 "engine": "TensorRT FP16", "conf": 0.45, "sha256": "…" }],
+    "servo_pan": { "mode": "sweep", "range_deg": [-60, 60] },
+    "record": ["rgb", "depth", "imu", "battery", "env", "detections"],
+    "stream_live": ["detections_summary", "battery", "health"]
+  }]
+}</pre>
+      <p class="note">Example values only. The model file itself is copied to the Jetson NVMe before flight. Its version
+        and checksum are checked by the supervisor, which matches Module 35 (onboard AI model deployment) in the
+        Astramile specification.</p>
+    </section>
+
+    <!-- ============ DATA ============ -->
+    <section id="p-data" role="tabpanel" hidden>
+      <div class="toc">
+        <a href="#d-frame">MAVLink frame</a><a href="#d-msgs">Messages and rates</a><a href="#d-json">JSON to
+          dashboard</a><a href="#d-esp">ESP32 frame</a><a href="#d-logs">Log files</a><a href="#d-proto">All
+          protocols</a><a href="#d-hw">Drone hardware</a><a href="#d-gcs">GCS hardware</a><a href="#d-payload">Payload
+          weight</a><a href="#d-battery">Battery and charge</a><a href="#d-px4">PX4 port settings</a><a
+          href="#d-check">To confirm</a><a href="#d-src">Sources</a>
+      </div>
+
+      <h2 id="d-frame">Telemetry data format, from transmitter to dashboard</h2>
+      <p>On the radio the data is <b>binary MAVLink 2</b>. The Pixhawk (and the Jetson, for its own values) packs each
+        message into the frame below. The SiK radios pass these bytes through unchanged. On the ground, the GCS laptop
+        decodes the frames, the GCS server turns each message into <b>JSON</b>, and pushes the JSON over a
+        <b>WebSocket</b> to the dashboard. Raw frames are saved as <code>.tlog</code> and decoded values go to the
+        database.
+      </p>
+      <div class="bytes" aria-label="MAVLink 2 frame layout">
+        <div style="--w:1"><b>0xFD</b><span>Start marker</span><i>1 B</i></div>
+        <div style="--w:1"><b>LEN</b><span>Payload length</span><i>1 B</i></div>
+        <div style="--w:1"><b>INC</b><span>Incompat flags</span><i>1 B</i></div>
+        <div style="--w:1"><b>CMP</b><span>Compat flags</span><i>1 B</i></div>
+        <div style="--w:1"><b>SEQ</b><span>Sequence (loss count)</span><i>1 B</i></div>
+        <div style="--w:1"><b>SYS</b><span>System ID (drone = 1)</span><i>1 B</i></div>
+        <div style="--w:1"><b>COMP</b><span>Component (FC 1, Jetson 191)</span><i>1 B</i></div>
+        <div style="--w:2"><b>MSG ID</b><span>Message type</span><i>3 B</i></div>
+        <div class="pl" style="--w:6"><b>PAYLOAD</b><span>Fields, little-endian, trailing zeros trimmed</span><i>0–255
+            B</i></div>
+        <div style="--w:2"><b>CRC</b><span>X.25 checksum</span><i>2 B</i></div>
+        <div style="--w:3"><b>SIGNATURE</b><span>Optional link signing</span><i>13 B</i></div>
+      </div>
+      <p class="note">Overhead is 12 bytes per message, or 25 with signing. Turn on MAVLink 2 signing for the defence
+        use case; the docs list security as a requirement.</p>
+
+      <h3 id="d-msgs">Messages on the 433 MHz link and suggested rates</h3>
+      <div class="tbl">
+        <table>
+          <tr>
+            <th>Message (ID)</th>
+            <th>From</th>
+            <th>Rate</th>
+            <th>Payload</th>
+            <th>Main fields</th>
+          </tr>
+          <tr>
+            <td>SYS_STATUS (1)</td>
+            <td>FC</td>
+            <td>1 Hz</td>
+            <td>31 B</td>
+            <td>sensor present/healthy bits, battery voltage, current, remaining %, CPU load, drop rate</td>
+          </tr>
+          <tr>
+            <td>BATTERY_STATUS (147)</td>
+            <td>FC</td>
+            <td>1 Hz</td>
+            <td>36 B</td>
+            <td>cell voltages, current, mAh consumed, energy consumed, temperature, remaining %</td>
+          </tr>
+          <tr>
+            <td>GLOBAL_POSITION_INT (33)</td>
+            <td>FC</td>
+            <td>5 Hz</td>
+            <td>28 B</td>
+            <td>lat, lon (1e-7 deg), altitude MSL, relative altitude, vx vy vz, heading</td>
+          </tr>
+          <tr>
+            <td>ATTITUDE (30)</td>
+            <td>FC</td>
+            <td>10 Hz</td>
+            <td>28 B</td>
+            <td>roll, pitch, yaw and their rates</td>
+          </tr>
+          <tr>
+            <td>GPS_RAW_INT (24)</td>
+            <td>FC</td>
+            <td>2 Hz</td>
+            <td>30 B</td>
+            <td>fix type (3D / RTK float / RTK fixed), satellites, HDOP, raw lat/lon/alt</td>
+          </tr>
+          <tr>
+            <td>VFR_HUD (74)</td>
+            <td>FC</td>
+            <td>4 Hz</td>
+            <td>20 B</td>
+            <td>airspeed, groundspeed, heading, throttle, altitude, climb rate</td>
+          </tr>
+          <tr>
+            <td>ESC_STATUS (291)</td>
+            <td>FC</td>
+            <td>1 Hz</td>
+            <td>57 B</td>
+            <td>RPM, voltage, current per ESC (in groups of 4)</td>
+          </tr>
+          <tr>
+            <td>RC_CHANNELS (65)</td>
+            <td>FC</td>
+            <td>2 Hz</td>
+            <td>42 B</td>
+            <td>channel values, RSSI</td>
+          </tr>
+          <tr>
+            <td>NAMED_VALUE_FLOAT (251)</td>
+            <td>Jetson</td>
+            <td>1–2 Hz each</td>
+            <td>18 B</td>
+            <td>ESP32 and ML values: <code>pack_v</code>, <code>pack_i</code>, <code>pack_t</code>,
+              <code>soc_est</code>, <code>t_left</code>, <code>payload_kg</code>, <code>air_t</code>
+            </td>
+          </tr>
+          <tr>
+            <td>Detection summary (TUNNEL 385 or a custom dialect message)</td>
+            <td>Jetson</td>
+            <td>1 Hz</td>
+            <td>≤ 128 B</td>
+            <td>model ID, class, confidence, geotag, count; full boxes stay on the Jetson NVMe</td>
+          </tr>
+          <tr>
+            <td>STATUSTEXT (253)</td>
+            <td>FC, Jetson</td>
+            <td>on event</td>
+            <td>≤ 54 B</td>
+            <td>warnings, for example "Model 3 ACTIVE seg A-B" or "Battery temp high"</td>
+          </tr>
+          <tr>
+            <td>Uplink: MISSION_ITEM_INT (73), COMMAND_LONG (76), GPS_RTCM_DATA (233)</td>
+            <td>GCS</td>
+            <td>on demand</td>
+            <td>—</td>
+            <td>mission upload, mode changes from QGC, RTK corrections</td>
+          </tr>
+        </table>
+      </div>
+      <p class="note">Budget: about 1.7 kB/s down, against roughly 4–5 kB/s usable on the SiK at 57.6 kbps. That leaves
+        room for retries. Live video is not sent: it is recorded on the Jetson and downloaded after landing.</p>
+
+      <h3 id="d-json">The same data after decoding: JSON pushed to the dashboard (example values)</h3>
+      <pre>{
+  "ts": "2026-12-24T10:41:02.120+05:30",
+  "vehicle": "AST-HEX-01", "link": "sik433", "rssi": -71, "seq_loss_pct": 0.4,
+  "mode": "AUTO.MISSION", "armed": true,
+  "pos":  { "lat": 12.97161, "lon": 77.59460, "alt_msl": 958.2, "rel_alt": 42.3, "gs": 6.1 },
+  "att":  { "roll": 1.2, "pitch": -3.4, "yaw": 87.0 },
+  "gps":  { "fix": "RTK_FIXED", "sats": 24, "hdop": 0.6 },
+  "battery": { "v": 23.41, "i": 36.8, "soc_px4": 71, "soc_est": 69.5, "temp_c": 38.2,
+               "mah_used": 4350, "wh_used": 101.6, "time_left_s": 690 },
+  "env":  { "air_t_c": 31.5, "rh": 48, "p_hpa": 906.2, "rho": 1.04, "airspeed": 6.4 },
+  "payload_est_kg": 1.32,
+  "ml":   { "segment": "A-B", "model": "yolo-vehicle-person@3.1", "state": "ACTIVE", "fps": 24,
+            "detections": [ { "cls": "vehicle", "conf": 0.91, "lat": 12.97172, "lon": 77.59481 } ] },
+  "health": { "maint_alert": "none", "esc_max_temp_c": 54, "vib_rms_g": 0.21 }
+}</pre>
+
+      <div class="two">
+        <div>
+          <h3 id="d-esp">ESP32 → Jetson frame</h3>
+          <p>USB serial at 115200 baud, 10 frames per second. Start with a JSON line, which is easy to debug. Move to a
+            binary frame with a CRC if the bandwidth or the parsing load matters.</p>
+          <pre>{"t":184520,"pack_v":23.42,"pack_i":36.7,"pack_t":38.1,
+ "air_t":31.5,"rh":48.2,"p":906.3,"servo":90,"ok":1}\n</pre>
+          <pre>binary: AA 55 | len | type | payload | CRC-16</pre>
+          <p class="note"><code>esp32_bridge.py</code> on the Jetson publishes these values as ROS 2 topics
+            (<code>/bms/battery</code>, <code>/env/air</code>). <code>telemetry_packer.py</code> then sends them down as
+            NAMED_VALUE_FLOAT.</p>
+        </div>
+        <div>
+          <h3 id="d-logs">Log files</h3>
+          <div class="tbl">
+            <table>
+              <tr>
+                <th>File</th>
+                <th>Where</th>
+                <th>Contents</th>
+              </tr>
+              <tr>
+                <td><code>.ulg</code></td>
+                <td>Pixhawk microSD</td>
+                <td>PX4 ULog: every uORB topic at full rate (IMU, EKF2, motors, battery)</td>
+              </tr>
+              <tr>
+                <td><code>.tlog</code></td>
+                <td>GCS laptop (QGC)</td>
+                <td>every MAVLink frame received, with time stamps</td>
+              </tr>
+              <tr>
+                <td><code>.mcap</code></td>
+                <td>Jetson NVMe</td>
+                <td>ros2 bag: camera, depth, IMU, ESP32, detections</td>
+              </tr>
+              <tr>
+                <td><code>.csv</code></td>
+                <td>Jetson, then server</td>
+                <td>tables for ML training: battery, maintenance features</td>
+              </tr>
+              <tr>
+                <td>Database</td>
+                <td>GCS server (PostgreSQL)</td>
+                <td>decoded telemetry, detections, missions, Module 27 battery records</td>
+              </tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <h2 id="d-proto">Communication protocols for every link, from the ground station to the drone</h2>
+      <div class="tbl">
+        <table>
+          <tr>
+            <th>Link</th>
+            <th>Physical layer</th>
+            <th>Protocol</th>
+            <th>Rate</th>
+            <th>Carries</th>
+          </tr>
+          <tr>
+            <td>FC internal sensors → PX4</td>
+            <td>SPI / I²C on the board</td>
+            <td>uORB topics</td>
+            <td>IMU up to kHz</td>
+            <td>accel, gyro, baro, mag → EKF2</td>
+          </tr>
+          <tr>
+            <td>GNSS ↔ FC</td>
+            <td>UART (GPS1) or CAN</td>
+            <td>SBF / NMEA out, RTCM3 in</td>
+            <td>5–20 Hz</td>
+            <td>position, velocity, fix; corrections</td>
+          </tr>
+          <tr>
+            <td>PM08-CAN, DLVR, Remote ID ↔ FC</td>
+            <td>CAN bus</td>
+            <td>DroneCAN (UAVCAN v0)</td>
+            <td>1 Mbit/s bus</td>
+            <td>battery V/I, airspeed, Remote ID data</td>
+          </tr>
+          <tr>
+            <td>FC → ESCs</td>
+            <td>signal wires</td>
+            <td>DShot600 bidirectional (or PWM 400 Hz)</td>
+            <td>≥ 400 Hz</td>
+            <td>throttle; RPM back</td>
+          </tr>
+          <tr>
+            <td>ESC → motor</td>
+            <td>3 phase wires</td>
+            <td>3-phase PWM drive</td>
+            <td>—</td>
+            <td>power</td>
+          </tr>
+          <tr>
+            <td>TX16S → ELRS receiver → FC</td>
+            <td>2.4 GHz radio, then UART</td>
+            <td>ExpressLRS, CRSF</td>
+            <td>50–500 Hz</td>
+            <td>pilot sticks, link quality</td>
+          </tr>
+          <tr>
+            <td>FC ↔ Jetson</td>
+            <td>UART TELEM2 (JST-GH to /dev/ttyTHS1)</td>
+            <td>MAVLink 2</td>
+            <td>921600 baud</td>
+            <td>all telemetry; Jetson values up</td>
+          </tr>
+          <tr>
+            <td>FC ↔ Jetson (ROS 2)</td>
+            <td>Ethernet (6X Pro has 100 Mbit)</td>
+            <td>uXRCE-DDS → ROS 2 <code>/fmu/out/*</code></td>
+            <td>topic rates</td>
+            <td>uORB topics as ROS 2 messages</td>
+          </tr>
+          <tr>
+            <td>D455 → Jetson</td>
+            <td>USB 3.2 Gen 1</td>
+            <td>librealsense2 / realsense-ros</td>
+            <td>5 Gbit/s</td>
+            <td>RGB, depth, IMU</td>
+          </tr>
+          <tr>
+            <td>ESP32 ↔ Jetson</td>
+            <td>USB CDC serial</td>
+            <td>JSON lines or binary + CRC</td>
+            <td>115200 baud, 10 Hz</td>
+            <td>battery V/I/T, BME280, servo command</td>
+          </tr>
+          <tr>
+            <td>Sensors → ESP32</td>
+            <td>I²C 400 kHz, ADC, PWM</td>
+            <td>INA226, BME280 registers</td>
+            <td>10 Hz</td>
+            <td>voltage, current, temperature, air; servo out</td>
+          </tr>
+          <tr>
+            <td>FC ↔ SiK air ↔ SiK ground</td>
+            <td>UART TELEM1 57600, then 433 MHz FHSS</td>
+            <td>MAVLink 2 (transparent)</td>
+            <td>~57.6 kbit/s</td>
+            <td>telemetry down; missions, commands, RTCM up</td>
+          </tr>
+          <tr>
+            <td>SiK ground → laptop</td>
+            <td>USB (FTDI)</td>
+            <td>serial MAVLink → QGC / mavlink-router</td>
+            <td>57600</td>
+            <td>same frames</td>
+          </tr>
+          <tr>
+            <td>Laptop → GCS server → dashboard</td>
+            <td>local network</td>
+            <td>UDP, then WebSocket (JSON); REST/HTTPS</td>
+            <td>1–10 Hz</td>
+            <td>live data; mission/model job, Module 27 API</td>
+          </tr>
+          <tr>
+            <td>RTK base / NTRIP → drone</td>
+            <td>TCP (NTRIP) to the laptop, then radio</td>
+            <td>RTCM3 inside MAVLink GPS_RTCM_DATA</td>
+            <td>1 Hz</td>
+            <td>centimetre corrections</td>
+          </tr>
+          <tr>
+            <td>Remote ID → public</td>
+            <td>2.4 GHz Wi-Fi beacon/NAN + Bluetooth</td>
+            <td>OpenDroneID (ASTM F3411)</td>
+            <td>1 Hz</td>
+            <td>ID, position, operator location</td>
+          </tr>
+          <tr>
+            <td>Charger dock → server</td>
+            <td>Wi-Fi / Ethernet</td>
+            <td>HTTPS JSON (Module 27 API)</td>
+            <td>per session</td>
+            <td>charge sessions and results</td>
+          </tr>
+        </table>
+      </div>
+
+      <h2 id="d-hw">Hardware on the drone</h2>
+      <div class="tbl">
+        <table>
+          <tr>
+            <th>Part</th>
+            <th>Model (from your docs)</th>
+            <th>Connects by</th>
+            <th>Weight / price in your sheet</th>
+          </tr>
+          <tr>
+            <td>Flight controller</td>
+            <td>Holybro Pixhawk 6X Pro, PX4</td>
+            <td>hub</td>
+            <td>module 50 g + baseboard</td>
+          </tr>
+          <tr>
+            <td>GNSS</td>
+            <td>RTK multi-band, Septentrio mosaic-X5 candidate, compass in puck</td>
+            <td>UART GPS1</td>
+            <td>TBD</td>
+          </tr>
+          <tr>
+            <td>Motors</td>
+            <td>6 × 4006 380KV</td>
+            <td>3-phase from ESC</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>ESCs</td>
+            <td>6 × 40–45 A, 6S</td>
+            <td>DShot600</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>Propellers</td>
+            <td>6 × 16 in carbon (spec sheet: 15 × 5)</td>
+            <td>—</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>Battery</td>
+            <td>6S LiPo 15 Ah, XT90</td>
+            <td>PDB / PM08-CAN</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>Power</td>
+            <td>PDB + Holybro PM08-CAN, 5 V BEC, Jetson buck</td>
+            <td>DroneCAN</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>Companion</td>
+            <td>NVIDIA Jetson Orin NX 16GB + carrier, NVMe, fan</td>
+            <td>UART, Ethernet, USB</td>
+            <td>450 g · ₹2,07,499</td>
+          </tr>
+          <tr>
+            <td>Depth camera</td>
+            <td>Intel RealSense D455 (RGB + depth + IMU)</td>
+            <td>USB 3</td>
+            <td>sheet 380 g · ₹65,999 (D455 nominal 116 g)</td>
+          </tr>
+          <tr>
+            <td>Servo</td>
+            <td>360° servo (MG996R 360 in CAD)</td>
+            <td>PWM from ESP32</td>
+            <td>55 g · ₹519</td>
+          </tr>
+          <tr>
+            <td>Sensor MCU</td>
+            <td>ESP32-S3</td>
+            <td>USB serial</td>
+            <td>9 g · ₹949</td>
+          </tr>
+          <tr>
+            <td>Battery V/I/T</td>
+            <td>INA226 + shunt, NTC or DS18B20 (proposed)</td>
+            <td>I²C, ADC</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>Environment</td>
+            <td>Bosch BME280 in radiation shield</td>
+            <td>I²C</td>
+            <td>50 g · ₹1,188</td>
+          </tr>
+          <tr>
+            <td>Airspeed</td>
+            <td>Holybro DLVR DroneCAN + pitot</td>
+            <td>CAN</td>
+            <td>38.3 g · ₹9,544</td>
+          </tr>
+          <tr>
+            <td>Telemetry</td>
+            <td>Holybro SiK V3 500 mW 433 MHz</td>
+            <td>TELEM1</td>
+            <td>23.5 g · ₹13,367</td>
+          </tr>
+          <tr>
+            <td>Remote ID</td>
+            <td>Holybro Remote ID (ESP32-C3)</td>
+            <td>CAN / UART</td>
+            <td>27.5 g · ₹4,459</td>
+          </tr>
+          <tr>
+            <td>RC receiver</td>
+            <td>ELRS, pairs with TX16S</td>
+            <td>CRSF</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>TPM</td>
+            <td>TPM 2.0 module (exact part to confirm)</td>
+            <td>SPI on Jetson</td>
+            <td>9 g · ₹2,100</td>
+          </tr>
+        </table>
+      </div>
+      <p class="note"><b>Not used in this build:</b> radar, LiDAR, thermal or RGB gimbal, optical flow, rangefinder,
+        ultrasonic wind sensor, and the IP video datalink (SIYI HM30 / 4G). They appear in some of the architecture
+        diagrams but are left out here.</p>
+
+      <h2 id="d-gcs">Hardware at the ground control station</h2>
+      <div class="tbl">
+        <table>
+          <tr>
+            <th>Item</th>
+            <th>Role</th>
+            <th>Note</th>
+          </tr>
+          <tr>
+            <td>GCS laptop / PC</td>
+            <td>QGroundControl (v5.1), mavlink-router, decoder</td>
+            <td>can also run the server</td>
+          </tr>
+          <tr>
+            <td>BenQ 27-inch monitor, keyboard and mouse</td>
+            <td>dashboard display</td>
+            <td>₹8,750 + ₹1,500</td>
+          </tr>
+          <tr>
+            <td>SiK V3 ground radio</td>
+            <td>433 MHz pair of the air unit, USB</td>
+            <td>in the ₹13,367 kit</td>
+          </tr>
+          <tr>
+            <td>RadioMaster TX16S Mk II ELRS</td>
+            <td>pilot transmitter</td>
+            <td>₹31,999, 750 g</td>
+          </tr>
+          <tr>
+            <td>RTK base station or NTRIP account</td>
+            <td>RTCM corrections</td>
+            <td>quote from Multi D</td>
+          </tr>
+          <tr>
+            <td>Long-range antennas</td>
+            <td>telemetry and RC range</td>
+            <td>model and legality to confirm</td>
+          </tr>
+          <tr>
+            <td>Remote ID receiver</td>
+            <td>ESP32-S3 OpenDroneID scanner or phone app</td>
+            <td>checks your own broadcast</td>
+          </tr>
+          <tr>
+            <td>GCS server</td>
+            <td>FastAPI + PostgreSQL + WebSocket; Module 27 API</td>
+            <td>local, cloud or hybrid (decision open)</td>
+          </tr>
+          <tr>
+            <td>Charging dock</td>
+            <td>charger + ESP32/INA226 bay bridge for Module 27 sessions</td>
+            <td>charger model to confirm</td>
+          </tr>
+        </table>
+      </div>
+
+      <h2 id="d-payload">How the drone knows what payload it is lifting</h2>
+      <p>In a steady hover the six props push up exactly as hard as gravity pulls down, so the thrust needed to hover
+        tells you the total mass. Subtract the known empty mass and what is left is the payload. Four ways to get there,
+        from cheapest to most direct:</p>
+      <ol>
+        <li><b>Hover power (no extra hardware).</b> Hover power grows with mass to the power 1.5. Calibrate once: hover
+          the empty aircraft and record power P₀ = V × I from the PM08-CAN or INA226. Later, take the hover power P and
+          compute <b>mass = m₀ × (P / P₀)<sup>2/3</sup></b>.<br><span class="note">Example: the empty aircraft is 4.0 kg
+            and hovers at 650 W. Now it hovers at 810 W. Mass = 4.0 × (810/650)<sup>2/3</sup> = 4.0 × 1.158 = 4.63 kg,
+            so the payload is about 0.63 kg.</span></li>
+        <li><b>PX4 hover thrust.</b> PX4 learns the throttle it needs to hover (uORB <code>hover_thrust_estimate</code>,
+          parameter <code>MPC_THR_HOVER</code>). Compare it with the empty-aircraft value; a higher hover thrust means
+          more mass.</li>
+        <li><b>Thrust-stand table.</b> Test one 4006 380KV motor with the 16-inch prop on a thrust stand to get thrust
+          against current and RPM. In flight, read the per-motor RPM or current from ESC telemetry, look up each motor's
+          thrust, add the six together and divide by g.</li>
+        <li><b>Load cell (direct).</b> Put a strain-gauge load cell with an HX711 amplifier under the payload mount and
+          read it on the ESP32. The reading is exact on the ground. In flight it is noisy, so average it.</li>
+      </ol>
+      <p>Correct methods 1 to 3 for <b>air density</b>, which the BME280 provides: ρ = p / (287 × T). Thin, hot air
+        needs more power for the same mass. Also correct for battery voltage sag, and use only calm, steady hover
+        samples. Expect ±5–10 %. <b>Model 2</b> on the Jetson does this continuously and sends <code>payload_kg</code>.
+        Also weigh the payload before flight and enter it on the dashboard, so the estimate can be checked against a
+        known value.</p>
+
+      <h2 id="d-battery">Battery use, consumption and charge</h2>
+      <div class="two">
+        <div>
+          <p><b>Three sources measure the pack.</b></p>
+          <ul>
+            <li><b>PM08-CAN → PX4</b>: voltage and current. PX4 counts charge (mAh used) and combines it with a voltage
+              estimate that corrects for internal resistance. It publishes BATTERY_STATUS and triggers the low-battery
+              failsafes. This path is flight-critical and independent of the Jetson.</li>
+            <li><b>ESP32 + INA226 + NTC → Jetson</b>: an independent voltage and current reading plus <b>pack
+                temperature</b>, which the power module does not measure.</li>
+            <li><b>Jetson Model 2</b> fuses both. SoC = starting SoC − ∫I dt ÷ usable capacity, corrected from a
+              resting-voltage table that depends on temperature. Time left = remaining Wh ÷ average power over the last
+              30–60 s.</li>
+          </ul>
+          <p><b>Consumption</b>: mAh used = ∫I dt and Wh used = ∫V·I dt, also split per segment, so the dashboard can
+            show for example "segment A→B used 38 Wh".</p>
+        </div>
+        <div>
+          <p><b>Rough endurance check</b> (your numbers):</p>
+          <div class="tbl">
+            <table>
+              <tr>
+                <td>Pack</td>
+                <td>6S 15 Ah × 22.2 V ≈ 333 Wh</td>
+              </tr>
+              <tr>
+                <td>Usable (keep 20 % reserve)</td>
+                <td>≈ 266 Wh</td>
+              </tr>
+              <tr>
+                <td>Hover power at ~4.85 kg (architecture doc)</td>
+                <td>≈ 810 W</td>
+              </tr>
+              <tr>
+                <td>Jetson, FC, radios, camera, servo</td>
+                <td>≈ 40–50 W</td>
+              </tr>
+              <tr>
+                <td>Estimated hover time</td>
+                <td><b>≈ 18–19 minutes</b></td>
+              </tr>
+            </table>
+          </div>
+          <p class="note">The 30–45 minute target in the spec needs a lower all-up mass or more battery. Replace these
+            numbers with your measured hover current. Do not hard-code voltage, temperature or charge limits; take them
+            from the battery and charger manufacturer, as Module 27 requires.</p>
+          <p><b>Charging</b> is handled by Module 27. The charger or dock reports each session and its result. A failed
+            or inconsistent result quarantines the pack, and a quarantined pack stays unavailable even if it later
+            reports full.</p>
+        </div>
+      </div>
+      <p class="note">Your zip also contains synthetic training data: a battery set (36 flights, 10 Hz, pack V/I/T,
+        power, consumed capacity, SoC, <code>event_in_next_5s</code>) for Model 2, and a maintenance set (48 flights, 5
+        Hz, 9 component groups) for Model 1. Both are simulated, so retrain the models on real flight logs before
+        trusting them.</p>
+
+      <h2 id="d-px4">PX4 port settings for this wiring</h2>
+      <p class="note">Some of your guides use ArduPilot parameter names (SERIAL2_PROTOCOL, SR2_*). Your aircraft runs
+        PX4, so these are the PX4 equivalents. Check them against your PX4 version.</p>
+      <pre>TELEM1  SiK radio      MAV_0_CONFIG = TELEM 1    MAV_0_MODE = Normal    SER_TEL1_BAUD = 57600   MAV_0_FORWARD = 1
+TELEM2  Jetson         MAV_1_CONFIG = TELEM 2    MAV_1_MODE = Onboard   SER_TEL2_BAUD = 921600  MAV_1_FORWARD = 1
+Ethernet Jetson ROS 2  UXRCE_DDS_CFG = Ethernet  UXRCE_DDS_AG_IP = (Jetson IP)  UXRCE_DDS_PRT = 8888
+CAN     PM08/DLVR/RID  UAVCAN_ENABLE = 2 (sensors)   battery: BAT1_N_CELLS = 6, BAT1_CAPACITY = 15000
+GPS1    RTK GNSS       GPS_1_CONFIG = GPS 1     ESCs: Actuators tab → DShot600, bidirectional DShot on
+Frame   Hexa X         CA_AIRFRAME = Multirotor, 6 motors (set in the Airframe / Actuators tabs)</pre>
+
+      <h2 id="d-check">Things your documents disagree on (confirm before building)</h2>
+      <ul>
+        <li><b>Propellers:</b> 16 inch in the CAD files, 15 × 5 inch in the spec sheet.</li>
+        <li><b>Battery:</b> 6S 15 Ah in CAD, 6S 12 Ah in the spec sheet, 16–18 Ah in the architecture doc.</li>
+        <li><b>Motors:</b> 4006 380KV in your list and CAD, MN4014 330KV in the spec sheet.</li>
+        <li><b>Servo:</b> continuous rotation or 360° positional. Positional with feedback is better for pointing a
+          camera.</li>
+        <li><b>Camera and TPM:</b> the short Amazon links do not confirm the exact SKU.</li>
+        <li><b>433 MHz telemetry:</b> needs WPC/ETA confirmation in India; it is not automatically authorised.</li>
+        <li><b>IFF:</b> Remote ID is not IFF. IFF is a separate workstream that must be approved by the authority and
+          shown on the GCS as status only. It is not routed through PX4.</li>
+        <li><b>Where the IFF ESP32 connects:</b> two guides put an IFF ESP32 on TELEM2, but TELEM2 is used for the
+          Jetson here. If that unit is added, give it TELEM3 or a CAN node.</li>
+      </ul>
+
+      <h2 id="d-src">Sources used</h2>
+      <p class="note">From your zip: Hexacopter Hardware BOM and Datasheet Reference; Drone Component Specs; hardware
+        for drone master.xlsx; specs.docx; UAV Jetson-FC Architecture, ML Pipeline and GCS Telemetry Guide; UAV
+        Architecture (MAVROS, ML pipeline, port config, GCS telemetry); AI-Enabled Defense and Surveillance UAV System
+        Architecture; Astramile Module 27 Battery and IFF Status Integration Workflow; Astramile Module 27, IFF and
+        Telemetry Implementation Guide; India Defence Hexacopter compliance guide; battery and predictive-maintenance
+        dataset READMEs; STL part list (stls folder). Also used: the Astramile Project Specification, the Module 27 PDF,
+        and your renders, sketch, mind map and architecture diagram.</p>
+    </section>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    {
+      /* ================= DATA ================= */
+      const PARTS = [
+        {
+          id: "frame", name: "Carbon frame (ZD850 class)", group: "Airframe",
+          what: "Holds everything. Two carbon centre plates with standoffs, six folding carbon arm tubes with clamps and hinge sleeves, motor mounts at the arm ends, and a clear canopy over the battery on the top plate.",
+          spec: ["850 mm motor-to-motor wheelbase (CAD: zd850_v6)", "Centre plate top and bottom, aluminium standoffs", "6 arm tubes, arm clamps, hinge sleeves, motor mounts", "Clear canopy over the battery; the Jetson and the D455 cradle hang under the bottom plate"],
+          links: [["Every part", "mechanical mounting"]], data: "No data. It is the mounting and vibration path for the flight controller and sensors."
+        },
+        {
+          id: "gear", name: "Landing gear", group: "Airframe",
+          what: "Two skids that keep the camera and Jetson tray off the ground. In CAD: leg mounts, leg tubes with side and cross braces, skid tubes with collars, foot tees and foam rings.",
+          spec: ["Leg tubes angled outwards for stability", "Skid tubes with foam end rings", "Clearance under the D455 cradle"], links: [["Frame", "leg mounts on the bottom plate"]], data: "None."
+        },
+        {
+          id: "motors", name: "6 × 4006 380KV brushless motors", group: "Propulsion",
+          what: "Six brushless outrunner motors spin the propellers. The flight controller changes each motor's speed hundreds of times a second to hold attitude and position. With six motors the aircraft can still land if one fails.",
+          spec: ["4006 380KV (your list and CAD; an older spec sheet says MN4014 330KV)", "Runs on 6S, 22.2 V nominal", "About 135 W each in hover (architecture doc, at 4.85 kg)", "3 spin clockwise, 3 anticlockwise"],
+          links: [["ESC on the same arm", "3-phase power (3 wires)"]], data: "No direct data. RPM comes back through the ESC (bidirectional DShot)."
+        },
+        {
+          id: "props", name: "6 × 16-inch carbon propellers", group: "Propulsion",
+          what: "Turn motor torque into lift. They alternate direction so the torques cancel out, and yaw is controlled by speeding up one set and slowing the other.",
+          spec: ["16 inch in CAD (03_propeller_16in); spec sheet says 15 × 5 inch", "Carbon fibre, 3 CW + 3 CCW", "Balance them: imbalance shows up as IMU vibration, which Model 1 watches for"],
+          links: [["Motor", "prop adapter on the shaft"]], data: "None. Damage is detected from vibration in the IMU data."
+        },
+        {
+          id: "escs", name: "6 × electronic speed controllers", group: "Propulsion",
+          what: "Each ESC turns battery DC into 3-phase power for its motor, following the throttle the flight controller sends.",
+          spec: ["40–45 A each, 6S rated, BLHeli_32 or AM32 firmware", "Input: DShot600 digital (PWM 400 Hz also possible)", "Bidirectional DShot gives RPM; ESC telemetry gives voltage, current and temperature", "Mounted on the arms, in the airflow, for cooling"],
+          links: [["Flight controller", "MAIN outputs · DShot600"], ["Motor", "3-phase"], ["Power distribution board", "battery power"]],
+          data: "RPM, current, voltage and temperature per motor → ESC_STATUS / ESC_INFO."
+        },
+        {
+          id: "pdb", name: "Power distribution board + PM08-CAN", group: "Power and battery",
+          what: "Splits battery power to the six ESCs and the converters. The Holybro PM08-CAN power module measures pack voltage and current, reports them to the flight controller over DroneCAN, and gives the FC a clean 5.2 V supply. In the connection map this box also includes the DLVR airspeed sensor on the same CAN bus.",
+          spec: ["PM08-CAN: voltage and current sensing, DroneCAN output", "Feeds the FC power port", "PDB: high-current copper to the 6 ESCs"],
+          links: [["Flight controller", "CAN · DroneCAN (battery info)"], ["ESCs", "power"], ["DC-DC converters", "power"]],
+          data: "Pack voltage and current → PX4 battery_status → BATTERY_STATUS and SYS_STATUS."
+        },
+        {
+          id: "battery", name: "6S LiPo battery, 15 Ah, XT90", group: "Power and battery",
+          what: "Powers everything: the motors through the ESCs, the flight controller through the power module, and the Jetson and sensors through DC-DC converters.",
+          spec: ["6S LiPo 15 Ah (CAD: 05_battery_6s_15ah; spec sheet says 12 Ah)", "22.2 V nominal, 25.2 V full, about 333 Wh", "Sits on the top plate under the clear canopy; XT90 connector, battery strap", "Tracked in Module 27: identity, custody, charge sessions, quarantine"],
+          links: [["PDB / PM08-CAN", "XT90 power lead"], ["INA226 + temperature sensor", "measured by the ESP32 node"]],
+          data: "Voltage, current, temperature, mAh used, state of charge (through the power module and the ESP32 sensors)."
+        },
+        {
+          id: "bms", name: "Voltage, current and temperature sensors", group: "Power and battery",
+          what: "An independent battery monitor read by the ESP32. The INA226 measures pack voltage and current across a shunt, and an NTC or DS18B20 on the pack measures temperature. It backs up the PM08-CAN reading and adds temperature, which the power module does not measure. The connection map shows it together with the BME280 and the servo, which also hang off the ESP32.",
+          spec: ["INA226: I²C, 16-bit, bus voltage up to 36 V (6S full is 25.2 V)", "Shunt on the battery lead, sized for peak current", "10k NTC on an ESP32 ADC pin, or DS18B20 on 1-Wire", "Proposed parts: not yet in your hardware sheet"],
+          links: [["ESP32-S3", "I²C (INA226) · ADC or 1-Wire (temperature)"]],
+          data: "pack_v, pack_i, pack_t at 10 Hz → Jetson → state of charge, consumption, temperature alerts."
+        },
+        {
+          id: "bec", name: "DC-DC converters (BECs)", group: "Power and battery",
+          what: "Make the lower voltages the electronics need. Each load gets its own regulated rail, so a servo current spike cannot brown out the Jetson.",
+          spec: ["5 V, 6 A or more: servo, ESP32, radios", "12–19 V buck: Jetson Orin NX carrier", "Never power the Jetson from FC pins (your guides warn about ground loops)"],
+          links: [["PDB", "battery input"], ["Jetson, servo, ESP32", "regulated outputs"]], data: "None. The ESP32 can optionally monitor the rails."
+        },
+        {
+          id: "fc", name: "Holybro Pixhawk 6X Pro flight controller", group: "Flight control",
+          what: "Keeps the aircraft in the air. Runs PX4 on the NuttX real-time OS, reads its own sensors and the GNSS, estimates position and attitude (EKF2), runs the mission and the failsafes, and is the only unit that commands the six motors.",
+          spec: ["STM32H753 480 MHz FMU + STM32F103 IO processor", "Ethernet 100 Mbit, 2 CAN, TELEM1–3, GPS1–2, I²C, SPI", "PWM / DShot outputs for the ESCs and servo", "NXP EdgeLock SE050 secure element", "Module 50 g + baseboard (51 or 72.5 g)"],
+          links: [["SiK air radio", "TELEM1 UART · MAVLink 2 · 57600"], ["Jetson Orin NX", "TELEM2 UART · MAVLink 2 · 921600; Ethernet · uXRCE-DDS"], ["RTK GNSS + compass", "GPS1 UART (RTCM in)"], ["PM08-CAN, DLVR, Remote ID", "CAN1 / CAN2 · DroneCAN"], ["6 ESCs", "MAIN outputs · DShot600"], ["ELRS receiver", "RC IN · CRSF"], ["Safety switch, buzzer", "GPS1 connector"]],
+          data: "Inside: uORB topics. Out: MAVLink ATTITUDE, GLOBAL_POSITION_INT, GPS_RAW_INT, BATTERY_STATUS, SYS_STATUS, VFR_HUD, ESC_STATUS. Logs: ULog .ulg on the SD card.",
+          extra: {
+            title: "Built inside the flight controller", items: [
+              ["3 × IMU (accelerometer + gyro)", "ADIS16470, IIM-42652, ICM-45686: attitude, rates, acceleration"],
+              ["2 × barometer", "ICP20100, BMP388: altitude. The altimeter function comes from these plus EKF2; it is not a separate part"],
+              ["Magnetometer", "BMM150: heading. The compass in the GNSS puck is preferred because it is away from motor currents"],
+              ["Processors", "STM32H753 runs PX4; STM32F103 IO handles outputs, RC input and failsafe"],
+              ["Secure element", "NXP SE050 (not a TPM)"],
+              ["microSD logger", "ULog .ulg flight logs"],
+              ["PX4 modules", "uORB, EKF2, commander, navigator, MC position/attitude/rate control, control allocator (hexa X), mavlink, uxrce_dds_client, battery_status, logger"]]
+          }
+        },
+        {
+          id: "gnss", name: "RTK GNSS + compass on mast", group: "Flight control",
+          what: "Gives position, velocity and time. With RTK corrections from a base station or NTRIP it is accurate to about a centimetre. The compass in the puck gives heading. Both sit high on the mast, away from motor and ESC currents.",
+          spec: ["Septentrio mosaic-X5 under consideration (needs carrier board, multi-band antenna, RF cable)", "Multi-constellation, multi-frequency, up to 100 Hz", "External compass in the puck", "Corrections: RTCM3 from a base or NTRIP"],
+          links: [["Flight controller", "GPS1 UART (SBF/NMEA out, RTCM in) or DroneCAN"], ["GCS RTK base", "RTCM inside MAVLink GPS_RTCM_DATA over the telemetry link"]],
+          data: "Lat, lon, altitude, velocity, fix type (3D / RTK float / RTK fixed), satellites, HDOP → GPS_RAW_INT."
+        },
+        {
+          id: "airspeed", name: "Holybro DLVR airspeed sensor + pitot", group: "Sensors",
+          what: "Measures airspeed from differential pressure. Combined with GNSS ground speed and heading it lets the system estimate wind. On a multirotor the prop wash disturbs it, so it sits on the mast and needs testing.",
+          spec: ["DLVR-L10D, 2500 Pa range, 0–226.8 km/h", "DroneCAN, 5 V, about 100 mA", "38.3 g with pitot and tubing", "Measures airspeed, not the direction of the ambient wind"],
+          links: [["Flight controller", "CAN · DroneCAN"]], data: "Differential pressure and airspeed → VFR_HUD (airspeed)."
+        },
+        {
+          id: "bme", name: "BME280 environment sensor", group: "Sensors",
+          what: "Measures outside air temperature, humidity and pressure inside a radiation shield on the mast. Used for air density (payload and battery estimates) and weather logging. It is not used for flight control.",
+          spec: ["−40 to +85 °C, 0–100 % RH, 300–1100 hPa", "I²C to the ESP32", "50 g with shield, ₹1,188 (sheet)"],
+          links: [["ESP32-S3", "I²C"]], data: "air_t, rh, p → air density ρ = p / (287 × T)."
+        },
+        {
+          id: "rc", name: "ELRS RC receiver", group: "Radios and ID",
+          what: "Receives the pilot's stick commands from the RadioMaster TX16S. Used for manual control and the RC-loss failsafe.",
+          spec: ["ExpressLRS 2.4 GHz, CRSF protocol", "Pairs with the RadioMaster TX16S Mk II (₹31,999)", "Must be bought separately from the transmitter"],
+          links: [["Flight controller", "RC IN / UART · CRSF"], ["TX16S on the ground", "2.4 GHz ELRS"]], data: "RC channels and link quality → RC_CHANNELS."
+        },
+        {
+          id: "rid", name: "Remote ID module", group: "Radios and ID",
+          what: "Broadcasts the drone's identity and position so authorities and the public can identify it. It is not an IFF transponder.",
+          spec: ["Holybro Remote ID, ESP32-C3, 2.4 GHz Wi-Fi + Bluetooth", "DroneCAN or UART to the FC", "27.5 g with case and antenna, ₹4,459", "OpenDroneID / ASTM F3411; Indian acceptance to confirm"],
+          links: [["Flight controller", "CAN · DroneCAN (OPEN_DRONE_ID data)"], ["Anyone nearby", "Wi-Fi beacon / Bluetooth broadcast"]], data: "ID, position, altitude, speed, operator location."
+        },
+        {
+          id: "sik", name: "SiK telemetry radio V3 (air unit)", group: "Radios and ID",
+          what: "The main radio link to the ground. Carries MAVLink 2 telemetry down, and missions, commands and RTK corrections up. It is too slow for video.",
+          spec: ["Holybro SiK V3, 500 mW, 433 MHz (414–460 MHz variant)", "About 57.6 kbit/s, 3.3 V UART", "23.5 g with antenna, ₹13,367 for the pair", "Needs WPC/ETA approval in India"],
+          links: [["Flight controller", "TELEM1 UART 57600"], ["SiK ground radio", "433 MHz frequency hopping · MAVLink 2"]], data: "All MAVLink telemetry; link quality through RADIO_STATUS."
+        },
+        {
+          id: "safety", name: "Safety switch, buzzer and LED", group: "Flight control",
+          what: "The safety switch prevents accidental arming. The buzzer plays status tones and the LED shows the flight state.",
+          spec: ["Usually on the GNSS puck cable (FC GPS1 port)", "PX4 tunes and LED colours show arming state and errors"], links: [["Flight controller", "GPS1 / I²C"]], data: "Safety switch state."
+        },
+        {
+          id: "esp32", name: "ESP32-S3 sensor node", group: "Companion and payload",
+          what: "A small microcontroller that reads the battery voltage, current and temperature sensors and the BME280, drives the camera servo, and sends everything to the Jetson 10 times a second.",
+          spec: ["Dual-core Xtensa LX7, 240 MHz, Wi-Fi + BLE", "3.3 V logic; I²C, SPI, UART, PWM, USB", "Firmware in C++ (Arduino or ESP-IDF)", "₹949, 9 g"],
+          links: [["Jetson", "USB serial 115200 · JSON line or binary + CRC"], ["INA226, BME280", "I²C"], ["Battery NTC", "ADC"], ["Servo", "PWM 50 Hz"]],
+          data: "t, pack_v, pack_i, pack_t, air_t, rh, p, servo angle, at 10 Hz.",
+          extra: {
+            title: "Firmware tasks (C++)", items: [
+              ["Sensor loop, 10 Hz", "read INA226 and BME280 over I²C, NTC over ADC, then apply a moving average"],
+              ["Frame out", "JSON line or AA 55 binary frame with CRC-16 over USB serial"],
+              ["Servo", "receive an angle or sweep command from the Jetson, output PWM"],
+              ["Watchdog", "report ok = 0 if a sensor stops answering"]]
+          }
+        },
+        {
+          id: "jetson", name: "NVIDIA Jetson Orin NX 16GB", group: "Companion and payload",
+          what: "The onboard AI computer. Talks to the flight controller over MAVLink and ROS 2, reads the RealSense camera and the ESP32 sensors, runs the ML models chosen on the dashboard, records data and sends results to the ground. It never flies the aircraft.",
+          spec: ["8-core Arm Cortex-A78AE, 1024 CUDA + 32 Tensor cores, 16 GB LPDDR5", "Up to about 100 TOPS (depends on power mode)", "Ubuntu / JetPack, CUDA, TensorRT, ROS 2", "Carrier board, NVMe SSD, heatsink and fan; 450 g, ₹2,07,499 in your sheet", "Optional TPM 2.0 on SPI (exact part to confirm)"],
+          links: [["Flight controller", "TELEM2 UART (/dev/ttyTHS1) MAVLink 2 921600; Ethernet uXRCE-DDS"], ["RealSense D455", "USB 3.2"], ["ESP32-S3", "USB serial 115200"]],
+          data: "Detections (class, confidence, geotag), health alerts, state of charge and time left, payload estimate; MCAP and CSV recordings on NVMe.",
+          extra: {
+            title: "Scripts that run on the Jetson, and their language", items: [
+              ["mavlink-routerd (C++ daemon)", "opens the FC serial port once and shares it on UDP 14540, 14550 and to the GCS"],
+              ["MAVROS or Micro XRCE-DDS agent (C++)", "MAVLink or uORB ↔ ROS 2 topics"],
+              ["esp32_bridge.py (Python: pyserial, rclpy)", "ESP32 frames → /bms/battery and /env/air; servo commands back"],
+              ["supervisor_node.py (Python, ROS 2 lifecycle; systemd drone-autonomy.service)", "loads the job, checks segment A→B, time window and altitude ≥ 15 m, starts and stops models; FORCE_ON / FORCE_OFF"],
+              ["model1_maintenance.py (Python: XGBoost / LightGBM)", "vibration, motor, ESC and heat anomalies; always on"],
+              ["model2_battery_weather.py (Python: XGBoost / RandomForest)", "state of charge, time left, battery events in the next 5 s, payload estimate; always on"],
+              ["model3_detector (Python or C++, TensorRT YOLO)", "object detection on D455 RGB with depth for range; runs only in the segment"],
+              ["telemetry_packer.py (Python: pymavlink)", "summaries → NAMED_VALUE_FLOAT / TUNNEL over the 433 MHz link"],
+              ["video recorder (GStreamer, NVENC)", "H.265 with detection boxes, saved to NVMe and downloaded after landing"],
+              ["recorder (ros2 bag MCAP + CSV export)", "everything to the NVMe drive"]]
+          }
+        },
+        {
+          id: "d455", name: "Intel RealSense D455 (RGB + depth + IMU)", group: "Companion and payload",
+          what: "Mounted under the front of the bottom plate on a servo pan cradle, next to the Jetson. Gives colour video, a depth image (distance for every pixel) and its own IMU, for the detection model and for range estimates.",
+          spec: ["Depth up to 1280 × 720, up to 90 fps; FOV about 87° × 58°", "RGB up to 1280 × 800, typically 30 fps; FOV about 90° × 65°", "6-axis IMU, USB 3 Type-C, 116 g nominal", "Confirm that the linked SKU is the D455"],
+          links: [["Jetson", "USB 3.2 Gen 1 · librealsense2 + realsense-ros"]],
+          data: "/camera/color/image_raw, /camera/depth/image_rect_raw and /camera/imu → Model 3."
+        },
+        {
+          id: "servo", name: "360° servo (MG996R 360 in CAD)", group: "Companion and payload",
+          what: "Pans the D455 cradle so the camera can look around without the aircraft turning.",
+          spec: ["MG996R 360 in CAD; 55 g, ₹519 in your sheet", "PWM 50 Hz, about 500–2500 µs", "Decide between continuous rotation (speed) and 360° positional (angle); positional with feedback is better for pointing", "Own 5–6 V BEC, sized for stall current"],
+          links: [["ESP32-S3", "PWM signal"], ["5 V BEC", "power"]], data: "Commanded angle, logged by the ESP32."
+        }
+      ];
+      const EXTRA = {
+        rctx: { name: "RadioMaster TX16S Mk II (ELRS)", group: "Ground station", what: "The pilot's hand transmitter, used for manual flight, mode switches and as the safety pilot link.", spec: ["ExpressLRS 2.4 GHz, up to 16 channels", "750 g without battery, ₹31,999"], links: [["ELRS receiver on the drone", "2.4 GHz CRSF"]], data: "Stick and switch positions." },
+        sikg: { name: "SiK ground radio", group: "Ground station", what: "The ground half of the 433 MHz pair, plugged into the laptop by USB.", spec: ["Same band and network ID as the air unit", "Use the matching antenna; check SMA vs RP-SMA"], links: [["SiK air radio", "433 MHz"], ["GCS laptop", "USB serial 57600"]], data: "MAVLink 2 frames." },
+        laptop: { name: "GCS laptop", group: "Ground station", what: "Runs QGroundControl for the flight display and mission upload. mavlink-router shares the stream with the server. It also passes RTK corrections up to the drone and records .tlog files.", spec: ["QGroundControl 5.1 (stable)", "mavlink-router or MAVProxy for a second copy of the stream", "NTRIP client or RTK base input → GPS_RTCM_DATA"], links: [["SiK ground", "USB serial"], ["GCS server", "UDP 14550 (MAVLink copy)"]], data: "Decoded flight data, .tlog log." },
+        server: { name: "GCS server", group: "Ground station", what: "Decodes MAVLink into JSON, stores it, serves the dashboard over WebSocket, and hosts the Module 27 battery API. It can run on the same laptop.", spec: ["Python FastAPI + PostgreSQL (proposal in your Module 27 doc)", "pymavlink decoder, WebSocket server", "/api/v1/batteries/* endpoints"], links: [["GCS laptop", "UDP"], ["Dashboard", "WebSocket JSON · REST"]], data: "Telemetry database, detections, mission and battery records." },
+        dash: { name: "Dashboard (browser)", group: "Ground station", what: "Where the operator plans the ML part of the mission and watches the results.", spec: ["Map: draw the route and mark segment A→B, altitude and time window", "Pick ML models for each segment, the confidence threshold and the data to collect", "Live: position, attitude, battery, SoC, payload, detections, alerts", "FORCE_ON / FORCE_OFF for the detection model (never flight commands)", "Logs and replay; Module 27 battery readiness"], links: [["GCS server", "WebSocket JSON · REST"]], data: "Shows everything; sends jobs and model switches only." },
+        ridrx: { name: "Remote ID receiver", group: "Ground station", what: "Checks that your own Remote ID broadcast is working. Any phone app or scanner nearby sees the same broadcast.", spec: ["ESP32-S3 OpenDroneID scanner or phone app", "Scans Wi-Fi and Bluetooth advertising channels"], links: [["Remote ID module", "Wi-Fi / Bluetooth broadcast"]], data: "ID, position, operator location." }
+      };
+      const LINKS = {
+        e_rcin: ["ELRS receiver → flight controller", "UART on RC IN", "CRSF", "up to 500 Hz", "Pilot stick channels and link quality."],
+        e_rc: ["Pilot transmitter → drone", "2.4 GHz radio", "ExpressLRS", "50–500 Hz packets", "Manual control, mode switches, RC-loss failsafe; small telemetry back to the TX16S screen."],
+        e_gnss: ["GNSS ↔ flight controller", "UART on GPS1 (or CAN)", "SBF / NMEA out, RTCM3 in", "5–20 Hz", "Position, velocity, fix type; RTK corrections in. The compass in the puck uses I²C on the same cable."],
+        e_can: ["CAN bus ↔ flight controller", "CAN1 / CAN2, 4-wire JST-GH", "DroneCAN (UAVCAN v0)", "1 Mbit/s bus", "PM08-CAN battery voltage and current; DLVR airspeed. Terminate both ends of the bus."],
+        e_esc: ["Flight controller → 6 ESCs", "signal wires from the MAIN outputs", "DShot600 bidirectional", "at least 400 Hz", "Throttle command per motor; RPM comes back on the same wire."],
+        e_rid: ["Remote ID ↔ flight controller", "CAN or UART", "DroneCAN / MAVLink OPEN_DRONE_ID", "1 Hz", "Position and status from PX4 for the broadcast."],
+        e_tel2: ["Flight controller ↔ Jetson (MAVLink)", "UART TELEM2 → Jetson 40-pin header (/dev/ttyTHS1); TX↔RX, GND only, no 5 V", "MAVLink 2", "921600 baud", "All FC telemetry to the Jetson. The Jetson sends ESP32 values and ML results back, and the FC forwards them to the SiK link (MAV_1_FORWARD)."],
+        e_dds: ["Flight controller ↔ Jetson (ROS 2)", "Ethernet (Pixhawk 6X Pro 100 Mbit)", "uXRCE-DDS client on PX4, agent on Jetson", "topic rates", "uORB topics as ROS 2 /fmu/out/* messages: fast, typed access to attitude, position and battery for the ML nodes. Use this or MAVROS as the ROS 2 path."],
+        e_d455: ["RealSense D455 → Jetson", "USB 3.2 Gen 1, shielded cable with ferrites, kept 10 cm or more from the GNSS", "librealsense2 / realsense-ros", "5 Gbit/s", "RGB, depth and IMU streams. A USB 2 cable drops to 480 Mbit/s and causes stream dropouts."],
+        e_esp: ["ESP32 ↔ Jetson", "USB CDC serial", "JSON lines (or binary + CRC-16)", "115200 baud, 10 Hz", "Battery V/I/T and air data to the Jetson; servo commands to the ESP32."],
+        e_sens: ["Sensors ↔ ESP32", "I²C 400 kHz, ADC, PWM", "INA226 / BME280 registers", "10 Hz", "Voltage, current, pack temperature, air temperature, humidity, pressure; PWM out to the servo."],
+        e_tel1: ["Flight controller ↔ SiK air radio", "UART TELEM1, 3.3 V, JST-GH 6-pin", "MAVLink 2", "57600 baud", "Everything that goes to and from the ground on the 433 MHz link."],
+        e_sik: ["433 MHz telemetry link", "SiK V3 radios, 500 mW, frequency hopping", "MAVLink 2 (radio is transparent)", "~57.6 kbit/s air rate", "Down: ATTITUDE, positions, battery, ESC, Jetson values (~1.7 kB/s). Up: missions, commands, RTCM. Range depends on antennas and line of sight; WPC/ETA approval needed."],
+        e_ridb: ["Remote ID broadcast", "2.4 GHz Wi-Fi beacon / NAN and Bluetooth", "OpenDroneID (ASTM F3411)", "about 1 Hz", "Drone ID, position, altitude, speed, operator location. Anyone nearby can receive it; it is not IFF."],
+        e_usb1: ["SiK ground → laptop", "USB (FTDI serial)", "serial MAVLink", "57600", "Raw MAVLink frames into QGroundControl and mavlink-router."],
+        e_udp: ["Laptop → GCS server", "local network", "MAVLink over UDP 14550 (a copy from mavlink-router)", "telemetry rate", "The server decodes every MAVLink message (pymavlink) and turns it into JSON."],
+        e_ws: ["GCS server ↔ dashboard", "local network or HTTPS", "WebSocket (JSON) for live data; REST for jobs and Module 27", "1–10 Hz pushes", "Live tiles, map, detections, alerts. Up: the job file (segment A→B, models, data) and FORCE_ON / FORCE_OFF."]
+      };
+      const GROUPS = ["Airframe", "Propulsion", "Power and battery", "Flight control", "Sensors", "Radios and ID", "Companion and payload"];
+      const TOUR = ["frame", "gear", "motors", "props", "escs", "pdb", "battery", "bms", "bec", "fc", "gnss", "airspeed", "bme", "safety", "rc", "rid", "sik", "esp32", "jetson", "d455", "servo"];
+      const byId = Object.fromEntries(PARTS.map(p => [p.id, p]));
+      const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
+
+      function partHTML(p, withLink) {
+        let h = `<span class="chip">${esc(p.group)}</span><h3>${esc(p.name)}</h3><p>${esc(p.what)}</p>`;
+        if (p.spec) h += `<h4>Specification</h4><ul>${p.spec.map(s => `<li>${esc(s)}</li>`).join("")}</ul>`;
+        if (p.links && p.links.length) h += `<h4>Connects to</h4><div class="tbl"><table>${p.links.map(l => `<tr><td>${esc(l[0])}</td><td>${esc(l[1])}</td></tr>`).join("")}</table></div>`;
+        if (p.data) h += `<h4>Data it produces</h4><p>${esc(p.data)}</p>`;
+        if (p.extra) h += `<h4>${esc(p.extra.title)}</h4><div class="tbl"><table>${p.extra.items.map(i => `<tr><td>${esc(i[0])}</td><td>${esc(i[1])}</td></tr>`).join("")}</table></div>`;
+        if (withLink && byId[p.id]) h += `<p><button class="btn v3d" data-go3d="${p.id}">View in 3D</button></p>`;
+        return h;
+      }
+
+      /* ================= TABS ================= */
+      const tabs = [...document.querySelectorAll("[role=tab]")];
+      let on3dShow = null;
+      function showTab(id) {
+        if (!document.getElementById("p-" + id)) id = "3d";
+        tabs.forEach(t => { const on = t.dataset.tab === id; t.setAttribute("aria-selected", on); document.getElementById("p-" + t.dataset.tab).hidden = !on; });
+        if (id === "3d" && on3dShow) on3dShow();
+      }
+      tabs.forEach(t => t.addEventListener("click", () => { history.replaceState(null, "", "#" + t.dataset.tab); showTab(t.dataset.tab); }));
+      addEventListener("hashchange", () => { const h = location.hash.slice(1); if (["3d", "flowchart", "workflow", "data"].includes(h)) showTab(h); });
+      document.querySelectorAll(".toc a").forEach(a => a.addEventListener("click", e => { e.preventDefault(); const el = document.querySelector(a.getAttribute("href")); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }));
+
+      /* ================= PART LIST + INFO ================= */
+      const info = document.getElementById("info");
+      const plist = document.getElementById("plist");
+      plist.innerHTML = GROUPS.map(g => `<h4>${g}</h4>` + PARTS.filter(p => p.group === g).map(p => `<button data-part="${p.id}">${esc(p.name)}</button>`).join("")).join("");
+      let selectPart = id => { info.innerHTML = partHTML(byId[id]); markList(id); };
+      function markList(id) { plist.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.part === id)); }
+      plist.addEventListener("click", e => { const b = e.target.closest("button[data-part]"); if (b) { stopTour(false); selectPart(b.dataset.part); } });
+
+      /* ================= 3D ================= */
+      const stage = document.getElementById("stage");
+      const tip = document.getElementById("tip"), tag = document.getElementById("tag");
+      let three = null;
+      function isDark() { const t = document.documentElement.dataset.theme; if (t) return t === "dark"; return matchMedia("(prefers-color-scheme: dark)").matches; }
+
+      function init3d() {
+        if (!window.THREE) { document.getElementById("fallback").hidden = false; return; }
+        const T = THREE;
+        let renderer;
+        try { renderer = new T.WebGLRenderer({ antialias: true, alpha: true }); }
+        catch (err) { document.getElementById("fallback").hidden = false; return; }
+        renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+        stage.insertBefore(renderer.domElement, stage.firstChild);
+        const scene = new T.Scene();
+        const camera = new T.PerspectiveCamera(38, 1, 0.1, 300);
+        const hemi = new T.HemisphereLight(0xffffff, 0x50606c, 0.85); scene.add(hemi);
+        const key = new T.DirectionalLight(0xffffff, 0.85); key.position.set(6, 12, 8); scene.add(key);
+        const fill = new T.DirectionalLight(0xffffff, 0.35); fill.position.set(-8, 4, -6); scene.add(fill);
+        function applyTheme() { const d = isDark(); hemi.intensity = d ? 1.15 : 0.85; fill.intensity = d ? 0.6 : 0.35; }
+        applyTheme();
+        new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+        matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
+
+        const ground = new T.Mesh(new T.CircleGeometry(7, 64), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.07 }));
+        ground.rotation.x = -Math.PI / 2; ground.position.y = -2.42; scene.add(ground);
+
+        const root = new T.Group(); scene.add(root);
+        const parts = {}; const pick = [];
+        const C = { carbon: 0x2c3136, carbon2: 0x3b4249, alu: 0xb9c0c6, dark: 0x1f2327, red: 0xe3120b, slate: 0x2e6f8e, pcb: 0x1f6048, pcbB: 0x1d3c63, white: 0xe4e8eb, yellow: 0xe2b21f, black: 0x15181b, grey: 0x6b7985, orange: 0xd9531e, navy: 0x23324a };
+        function P(id, ex) { if (!parts[id]) { const g = new T.Group(); g.userData.id = id; root.add(g); parts[id] = { g, meshes: [], ex: new T.Vector3(...(ex || [0, 0, 0])) }; } return parts[id]; }
+        function add(id, geo, color, pos, rot, opts) {
+          const mat = new T.MeshStandardMaterial(Object.assign({ color, roughness: .55, metalness: .25 }, opts || {}));
+          const mesh = new T.Mesh(geo, mat);
+          if (pos) mesh.position.set(...pos);
+          if (rot) mesh.rotation.set(...rot);
+          mesh.userData.id = id; P(id).g.add(mesh); P(id).meshes.push(mesh); pick.push(mesh); return mesh;
+        }
+        function cylB(id, a, b, r, color, opts) {
+          const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A);
+          const m = add(id, new T.CylinderGeometry(r, r, d.length(), 14), color, null, null, opts);
+          m.position.copy(A).add(B).multiplyScalar(.5);
+          m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); return m;
+        }
+        const box = (x, y, z) => new T.BoxGeometry(x, y, z);
+        const cyl = (r, h, s) => new T.CylinderGeometry(r, r, h, s || 24);
+        const ANG = [30, 90, 150, 210, 270, 330].map(d => d * Math.PI / 180);
+        const pol = (r, a, y) => [r * Math.cos(a), y, r * Math.sin(a)];
+
+        // explode offsets
+        P("frame"); P("gear", [0, -0.7, 0]); P("motors", [0, 0.55, 0]); P("props", [0, 1.15, 0]); P("escs", [0, -0.5, 0]);
+        P("pdb", [0, -0.3, 0]); P("bec", [0.4, -0.3, 0]); P("battery", [0, 1.2, 0]); P("bms", [0, 1.2, 0.5]);
+        P("fc", [0.7, 0.7, 0]); P("gnss", [-0.4, 1.9, 0]); P("airspeed", [-0.4, 1.9, 0]); P("bme", [-0.4, 1.9, 0]);
+        P("sik", [-0.5, 0.9, -0.6]); P("rid", [-0.5, 0.9, 0.6]); P("rc", [0.5, 0.9, -0.6]); P("safety", [0.5, 0.9, 0.6]); P("esp32", [1.0, 0.15, 0]);
+        P("jetson", [0, -1.5, 0]); P("servo", [0.5, -1.9, 0]); P("d455", [0.8, -2.4, 0]);
+
+        // frame
+        add("frame", cyl(1.45, 0.04, 6), C.carbon, [0, 0.5, 0], null, { roughness: .7 });
+        add("frame", cyl(1.45, 0.04, 6), C.carbon, [0, 0, 0], null, { roughness: .7 });
+        for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; cylB("frame", pol(1.15, a, 0.02), pol(1.15, a, 0.48), 0.035, C.alu, { metalness: .6 }); }
+        ANG.forEach(a => {
+          cylB("frame", pol(1.0, a, 0.25), pol(4.25, a, 0.25), 0.13, C.carbon2, { roughness: .6 });
+          add("frame", box(0.42, 0.34, 0.42), C.dark, pol(1.15, a, 0.25), [0, -a, 0]);
+          cylB("frame", pol(1.55, a, 0.25), pol(1.85, a, 0.25), 0.165, C.dark);
+          add("frame", box(0.62, 0.1, 0.62), C.dark, pol(4.25, a, 0.42), [0, -a, 0]);
+        });
+        // clear canopy over the battery (not pickable, so it never blocks clicks)
+        const canopy = new T.Mesh(box(1.44, 0.82, 1.12), new T.MeshStandardMaterial({ color: 0xcfe3ee, transparent: true, opacity: 0.16, depthWrite: false, roughness: .1, metalness: 0 }));
+        canopy.position.set(-0.08, 0.93, 0); P("frame").g.add(canopy);
+        const canEdge = new T.LineSegments(new T.EdgesGeometry(box(1.44, 0.82, 1.12)), new T.LineBasicMaterial({ color: 0x8fb3c6, transparent: true, opacity: 0.6 }));
+        canEdge.position.copy(canopy.position); P("frame").g.add(canEdge);
+
+        // landing gear
+        [-1, 1].forEach(s => {
+          cylB("gear", [0.55, 0, s * 0.85], [0.78, -2.3, s * 1.35], 0.06, C.carbon2);
+          cylB("gear", [-0.55, 0, s * 0.85], [-0.78, -2.3, s * 1.35], 0.06, C.carbon2);
+          cylB("gear", [-1.6, -2.32, s * 1.35], [1.6, -2.32, s * 1.35], 0.07, C.carbon2);
+          add("gear", box(0.18, 0.17, 0.2), C.dark, [0.78, -2.32, s * 1.35]);
+          add("gear", box(0.18, 0.17, 0.2), C.dark, [-0.78, -2.32, s * 1.35]);
+          cylB("gear", [1.35, -2.32, s * 1.35], [1.62, -2.32, s * 1.35], 0.11, C.orange);
+          cylB("gear", [-1.62, -2.32, s * 1.35], [-1.35, -2.32, s * 1.35], 0.11, C.orange);
+          add("gear", box(0.26, 0.1, 0.26), C.dark, [0.55, -0.06, s * 0.85]);
+          add("gear", box(0.26, 0.1, 0.26), C.dark, [-0.55, -0.06, s * 0.85]);
+          // side brace front leg to rear leg, and collars along the skid (as in the renders)
+          const t = 1.3 / 2.3, lx = 0.55 + 0.23 * t, lz = s * (0.85 + 0.5 * t);
+          cylB("gear", [lx, -1.3, lz], [-lx, -1.3, lz], 0.04, C.carbon2);
+          [-1.15, -0.4, 0.4, 1.15].forEach(x => cylB("gear", [x - 0.06, -2.32, s * 1.35], [x + 0.06, -2.32, s * 1.35], 0.09, C.dark));
+        });
+        // cross braces between the left and right legs
+        [1, -1].forEach(f => { const t = 1.0 / 2.3, lx = f * (0.55 + 0.23 * t), lz = 0.85 + 0.5 * t; cylB("gear", [lx, -1.0, lz], [lx, -1.0, -lz], 0.04, C.carbon2); });
+
+        // motors and props
+        const propGroups = [];
+        ANG.forEach((a, k) => {
+          const [x, , z] = pol(4.25, a, 0);
+          add("motors", cyl(0.25, 0.12), C.dark, [x, 0.53, z]);
+          add("motors", cyl(0.235, 0.22), C.alu, [x, 0.7, z], null, { metalness: .75, roughness: .3 });
+          add("motors", cyl(0.1, 0.05), C.red, [x, 0.835, z]);
+          add("motors", cyl(0.03, 0.1), C.alu, [x, 0.89, z], null, { metalness: .8 });
+          const pg = new T.Group(); pg.position.set(x, 0.93, z); pg.rotation.y = k * 0.9; P("props").g.add(pg);
+          const b1 = add("props", box(1.95, 0.025, 0.22), C.black, [1.0, 0, 0], [0.2, 0, 0], { roughness: .4 });
+          const b2 = add("props", box(1.95, 0.025, 0.22), C.black, [-1.0, 0, 0], [-0.2, 0, 0], { roughness: .4 });
+          const hub = add("props", cyl(0.11, 0.08), C.dark, [0, 0, 0]);
+          pg.add(b1); pg.add(b2); pg.add(hub);
+          pg.userData.dir = (k % 2 === 0) ? 1 : -1; propGroups.push(pg);
+        });
+
+        // ESCs
+        ANG.forEach(a => {
+          add("escs", box(0.6, 0.12, 0.28), 0x3a4650, pol(2.6, a, 0.06), [0, -a, 0]);
+          add("escs", box(0.6, 0.02, 0.06), C.red, pol(2.6, a, 0.13), [0, -a, 0]);
+          cylB("escs", pol(2.92, a, 0.08), pol(4.0, a, 0.3), 0.025, C.black);
+        });
+
+        // power
+        add("pdb", box(1.1, 0.05, 1.1), C.pcb, [0, 0.06, 0]);
+        add("pdb", box(0.45, 0.12, 0.3), C.pcbB, [-0.75, 0.12, 0]);
+        for (let i = 0; i < 4; i++) add("pdb", cyl(0.06, 0.12, 12), C.dark, [-0.3 + i * 0.2, 0.15, 0.35]);
+        add("bec", box(0.32, 0.12, 0.22), C.grey, [0.5, 0.15, 0.55]);
+        add("bec", box(0.32, 0.12, 0.22), C.grey, [0.5, 0.15, -0.55]);
+        // battery on the top plate, under the canopy (three blocks as in the renders)
+        [-0.53, -0.1, 0.33].forEach(x => add("battery", box(0.41, 0.7, 0.8), C.slate, [x, 0.87, 0], null, { roughness: .75, metalness: .05 }));
+        add("battery", box(1.3, 0.06, 0.84), C.black, [-0.1, 0.95, 0]);
+        cylB("battery", [0.33, 0.7, 0.41], [0.33, 0.56, 0.6], 0.035, C.red);
+        cylB("battery", [0.25, 0.7, 0.41], [0.25, 0.56, 0.6], 0.035, C.black);
+        add("battery", box(0.25, 0.1, 0.15), C.yellow, [0.3, 0.57, 0.68]);
+        add("bms", box(0.28, 0.03, 0.2), C.pcbB, [0.05, 0.535, 0.7]);
+        add("bms", box(0.25, 0.03, 0.06), 0xb87333, [0.05, 0.565, 0.7], null, { metalness: .7 });
+        cylB("bms", [-0.6, 0.9, 0.42], [0.4, 0.9, 0.42], 0.02, 0x8a3b2a);
+        add("bms", new T.SphereGeometry(0.045, 12, 8), 0x8a3b2a, [-0.6, 0.9, 0.42]);
+
+        // flight controller and top deck
+        add("fc", box(0.55, 0.1, 0.85), C.dark, [0.95, 0.57, 0]);
+        add("fc", box(0.32, 0.3, 0.39), 0x2a2f35, [0.95, 0.77, 0], null, { metalness: .5 });
+        add("fc", box(0.33, 0.02, 0.4), C.red, [0.95, 0.93, 0]);
+        for (let i = 0; i < 5; i++) { add("fc", box(0.05, 0.05, 0.08), C.white, [0.7, 0.645, -0.32 + i * 0.16]); add("fc", box(0.05, 0.05, 0.08), C.white, [1.2, 0.645, -0.32 + i * 0.16]); }
+        cylB("gnss", [-1.05, 0.52, 0], [-1.05, 2.4, 0], 0.05, C.carbon2);
+        add("gnss", box(0.22, 0.06, 0.22), C.dark, [-1.05, 0.55, 0]);
+        add("gnss", cyl(0.42, 0.17, 32), C.white, [-1.05, 2.5, 0], null, { roughness: .6, metalness: .05 });
+        const dome = add("gnss", new T.SphereGeometry(0.36, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), C.white, [-1.05, 2.585, 0], null, { roughness: .5, metalness: .05 }); dome.scale.y = 0.35;
+        add("gnss", box(0.22, 0.012, 0.05), C.red, [-0.96, 2.665, 0]);
+        add("airspeed", box(0.17, 0.36, 0.29), C.navy, [-1.05, 1.45, 0.2]);
+        add("airspeed", box(0.12, 0.12, 0.12), C.dark, [-1.05, 1.75, 0]);
+        cylB("airspeed", [-1.05, 1.75, 0], [0.3, 1.75, 0], 0.035, C.alu, { metalness: .7 });
+        add("airspeed", new T.ConeGeometry(0.035, 0.12, 12), C.alu, [0.36, 1.75, 0], [0, 0, -Math.PI / 2], { metalness: .7 });
+        add("bme", box(0.06, 0.04, 0.25), C.dark, [-1.05, 1.22, -0.14]);
+        for (let i = 0; i < 4; i++) add("bme", cyl(0.2, 0.035, 24), C.white, [-1.05, 1.08 + i * 0.07, -0.34], null, { roughness: .8, metalness: 0 });
+        add("sik", box(0.53, 0.107, 0.28), C.navy, [-0.35, 0.575, -0.82]);
+        cylB("sik", [-0.55, 0.63, -0.82], [-0.55, 1.55, -0.82], 0.03, C.black);
+        add("rid", box(0.4, 0.15, 0.3), 0x2b2b2b, [-0.35, 0.6, 0.82]);
+        add("rid", box(0.41, 0.02, 0.31), C.orange, [-0.35, 0.68, 0.82]);
+        cylB("rid", [-0.5, 0.68, 0.82], [-0.5, 1.18, 0.82], 0.025, C.black);
+        add("rc", box(0.22, 0.08, 0.15), C.pcbB, [0.75, 0.56, -0.72]);
+        cylB("rc", [0.8, 0.6, -0.72], [1.05, 0.95, -0.95], 0.012, C.black);
+        cylB("rc", [0.72, 0.6, -0.72], [0.55, 0.95, -1.0], 0.012, C.black);
+        add("safety", cyl(0.09, 0.12), C.red, [0.75, 0.58, 0.72]);
+        add("safety", cyl(0.1, 0.1), C.black, [0.45, 0.57, 0.9]);
+        // ESP32 sensor node between the centre plates
+        add("esp32", box(0.25, 0.03, 0.63), 0x1b2a3a, [0.85, 0.3, 0]);
+        add("esp32", box(0.16, 0.04, 0.2), C.alu, [0.85, 0.335, 0.15], null, { metalness: .7 });
+        add("esp32", box(0.08, 0.04, 0.1), C.alu, [0.85, 0.335, -0.27], null, { metalness: .7 });
+
+        // Jetson mounted directly under the bottom plate
+        add("jetson", box(1.03, 0.07, 0.9), C.pcb, [-0.3, -0.06, 0]);
+        add("jetson", box(0.7, 0.05, 0.45), C.dark, [-0.3, -0.12, 0]);
+        add("jetson", box(0.72, 0.06, 0.5), C.alu, [-0.3, -0.17, 0], null, { metalness: .7, roughness: .35 });
+        for (let i = 0; i < 9; i++) add("jetson", box(0.72, 0.2, 0.025), C.alu, [-0.3, -0.3, -0.22 + i * 0.055], null, { metalness: .7, roughness: .35 });
+        add("jetson", cyl(0.2, 0.06, 28), C.black, [-0.3, -0.44, 0]);
+        add("jetson", cyl(0.07, 0.065, 16), C.grey, [-0.3, -0.45, 0]);
+        // servo under the front of the plate, D455 on its pan cradle below
+        add("servo", box(0.5, 0.03, 0.3), C.dark, [0.85, -0.035, 0]);
+        add("servo", box(0.4, 0.38, 0.2), C.black, [0.85, -0.24, 0]);
+        add("servo", box(0.54, 0.03, 0.2), C.black, [0.85, -0.1, 0]);
+        add("servo", cyl(0.13, 0.03), C.white, [0.85, -0.445, 0]);
+        add("d455", box(0.38, 0.03, 1.42), C.dark, [0.85, -0.475, 0]);
+        add("d455", box(0.38, 0.42, 0.03), C.dark, [0.85, -0.68, 0.71]);
+        add("d455", box(0.38, 0.42, 0.03), C.dark, [0.85, -0.68, -0.71]);
+        add("d455", box(0.29, 0.26, 1.24), 0x9aa2aa, [0.85, -0.68, 0], null, { metalness: .6, roughness: .35 });
+        add("d455", box(0.01, 0.2, 1.16), C.black, [1.0, -0.68, 0], null, { roughness: .15 });
+        [-0.47, -0.05, 0.22, 0.47].forEach(z => add("d455", cyl(0.045, 0.02, 16), 0x0b1020, [1.01, -0.68, z], [0, 0, Math.PI / 2], { metalness: .8, roughness: .1 }));
+
+        // ---------- camera control ----------
+        const cam = { theta: 0.95, phi: 1.12, r: 13.5, target: new T.Vector3(0, -0.1, 0) };
+        const goal = { r: 13.5, target: new T.Vector3(0, -0.1, 0) };
+        let auto = true, explode = 0, explodeGoal = 0, spin = false, sel = null;
+        function placeCam() {
+          const sp = Math.sin(cam.phi);
+          camera.position.set(cam.target.x + cam.r * sp * Math.cos(cam.theta), cam.target.y + cam.r * Math.cos(cam.phi), cam.target.z + cam.r * sp * Math.sin(cam.theta));
+          camera.lookAt(cam.target);
+        }
+        function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+        new ResizeObserver(resize).observe(stage); resize();
+
+        const ray = new T.Raycaster(), ndc = new T.Vector2();
+        function hit(cx, cy) {
+          const r = renderer.domElement.getBoundingClientRect();
+          ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+          ray.setFromCamera(ndc, camera);
+          const hs = ray.intersectObjects(pick, false);
+          if (!hs.length) return null;
+          if (sel) { const own = hs.find(h => h.object.userData.id === sel); if (own && own.distance - hs[0].distance < 0.4) return sel; }
+          return hs[0].object.userData.id;
+        }
+        const ptrs = new Map(); let moved = 0, pinch = 0;
+        const cv = renderer.domElement;
+        cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0; auto = false; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); } });
+        cv.addEventListener("pointermove", e => {
+          const p = ptrs.get(e.pointerId);
+          if (!p) { if (e.pointerType === "mouse") hover(e); return; }
+          const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+          if (ptrs.size === 1) { cam.theta += dx * 0.008; cam.phi = Math.min(2.95, Math.max(0.12, cam.phi - dy * 0.008)); }
+          else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) { goal.r = cam.r = Math.min(30, Math.max(3, cam.r * pinch / d)); } pinch = d; }
+          tip.style.display = "none";
+        });
+        function up(e) {
+          const single = ptrs.size === 1;
+          ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = 0;
+          if (single && moved < 7) { const id = hit(e.clientX, e.clientY); stopTour(false); if (id) selectPart(id); else clearSel(); }
+        }
+        cv.addEventListener("pointerup", up);
+        cv.addEventListener("pointercancel", e => { ptrs.delete(e.pointerId); pinch = 0; });
+        cv.addEventListener("wheel", e => { e.preventDefault(); auto = false; goal.r = cam.r = Math.min(30, Math.max(3, cam.r * (1 + e.deltaY * 0.0012))); }, { passive: false });
+        cv.addEventListener("pointerleave", () => { tip.style.display = "none"; cv.style.cursor = ""; });
+        let hoverPending = false;
+        function hover(e) {
+          if (hoverPending) return; hoverPending = true;
+          requestAnimationFrame(() => {
+            hoverPending = false;
+            const id = hit(e.clientX, e.clientY);
+            const r = stage.getBoundingClientRect();
+            if (id) { const nm = (byId[id] || {}).name || id; tip.textContent = nm; tip.style.display = "block"; tip.style.left = (e.clientX - r.left + 14) + "px"; tip.style.top = (e.clientY - r.top + 12) + "px"; cv.style.cursor = "pointer"; }
+            else { tip.style.display = "none"; cv.style.cursor = "grab"; }
+          });
+        }
+
+        function paint() {
+          for (const id in parts) {
+            parts[id].meshes.forEach(m => {
+              const mt = m.material;
+              if (!sel) { mt.transparent = false; mt.opacity = 1; mt.depthWrite = true; mt.emissive.setHex(0); }
+              else if (id === sel) { mt.transparent = false; mt.opacity = 1; mt.depthWrite = true; mt.emissive.setHex(0xe3120b); mt.emissiveIntensity = 0.32; }
+              else { mt.transparent = true; mt.opacity = 0.13; mt.depthWrite = false; mt.emissive.setHex(0); }
+              mt.needsUpdate = true;
+            });
+          }
+        }
+        const tmpBox = new T.Box3(), tmpV = new T.Vector3();
+        function focus(id) {
+          if (!parts[id]) return;
+          tmpBox.setFromObject(parts[id].g); tmpBox.getCenter(goal.target); tmpBox.getSize(tmpV);
+          const s = Math.max(tmpV.x, tmpV.y, tmpV.z);
+          goal.r = Math.min(16, Math.max(4.2, s * 2.4 + 2.5));
+        }
+        function select(id) { sel = id; paint(); focus(id); auto = false; }
+        function clearSel() {
+          sel = null; paint(); goal.target.set(0, explodeGoal ? -0.3 : -0.1, 0); goal.r = explodeGoal ? 17 : 13.5; tag.style.display = "none"; markList(null);
+          info.innerHTML = `<span class="chip">Start here</span><h3>Click any part</h3><p>Or press <b>Drone: show step by step</b> to go through all 21 parts on the hexacopter in build order.</p>`;
+        }
+
+        document.getElementById("bExplode").addEventListener("click", e => { explodeGoal = explodeGoal ? 0 : 1; e.currentTarget.setAttribute("aria-pressed", !!explodeGoal); if (!sel) { goal.r = explodeGoal ? 17 : 13.5; goal.target.set(0, explodeGoal ? -0.3 : -0.1, 0); } else setTimeout(() => focus(sel), 650); });
+        document.getElementById("bSpin").addEventListener("click", e => { spin = !spin; e.currentTarget.setAttribute("aria-pressed", spin); });
+        document.getElementById("bReset").addEventListener("click", () => { stopTour(false); cam.theta = 0.95; cam.phi = 1.12; clearSel(); });
+
+        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        let last = performance.now();
+        const proj = new T.Vector3();
+        function loop(now) {
+          const dt = Math.min(0.05, (now - last) / 1000); last = now;
+          if (auto && !reduce) cam.theta += dt * 0.12;
+          const k = 1 - Math.pow(0.002, dt);
+          cam.r += (goal.r - cam.r) * k; cam.target.lerp(goal.target, k);
+          explode += (explodeGoal - explode) * k;
+          for (const id in parts) parts[id].g.position.copy(parts[id].ex).multiplyScalar(explode);
+          if (spin) propGroups.forEach(g => g.rotation.y += g.userData.dir * dt * (reduce ? 3 : 22));
+          placeCam();
+          if (sel && parts[sel]) {
+            tmpBox.setFromObject(parts[sel].g); tmpBox.getCenter(proj); proj.y = tmpBox.max.y; proj.project(camera);
+            if (proj.z < 1) { tag.style.display = "block"; tag.textContent = (byId[sel] || {}).name || sel; tag.style.left = ((proj.x + 1) / 2 * stage.clientWidth) + "px"; tag.style.top = ((1 - proj.y) / 2 * stage.clientHeight) + "px"; }
+          } else tag.style.display = "none";
+          if (!stage.offsetParent) { requestAnimationFrame(loop); return; }
+          renderer.render(scene, camera);
+          requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+        three = { select, clearSel, resize };
+        on3dShow = resize;
+      }
+
+      /* selection wiring (works with or without 3D) */
+      selectPart = function (id) {
+        const p = byId[id]; if (!p) return;
+        info.innerHTML = partHTML(p); markList(id);
+        if (three) three.select(id);
+      };
+
+      /* ================= TOUR ================= */
+      const tourEl = document.getElementById("tour");
+      let tIdx = 0, tTimer = null;
+      function tourShow() {
+        const id = TOUR[tIdx];
+        document.getElementById("tCount").textContent = `Step ${tIdx + 1} of ${TOUR.length}`;
+        document.getElementById("tName").textContent = byId[id].name;
+        selectPart(id);
+      }
+      function startTour() { tIdx = 0; tourEl.classList.add("on"); tourShow(); }
+      function stopTour(hide) { if (tTimer) { clearInterval(tTimer); tTimer = null; document.getElementById("tAuto").setAttribute("aria-pressed", "false"); } if (hide) tourEl.classList.remove("on"); }
+      document.getElementById("bDrone").addEventListener("click", startTour);
+      document.getElementById("tNext").addEventListener("click", () => { tIdx = (tIdx + 1) % TOUR.length; tourShow(); });
+      document.getElementById("tPrev").addEventListener("click", () => { tIdx = (tIdx - 1 + TOUR.length) % TOUR.length; tourShow(); });
+      document.getElementById("tClose").addEventListener("click", () => { stopTour(true); if (three) three.clearSel(); });
+      document.getElementById("tAuto").addEventListener("click", e => {
+        if (tTimer) { stopTour(false); return; }
+        e.currentTarget.setAttribute("aria-pressed", "true");
+        tTimer = setInterval(() => { if (tIdx >= TOUR.length - 1) { stopTour(false); return; } tIdx++; tourShow(); }, 4500);
+      });
+
+      /* ================= MAP ================= */
+      const det = document.getElementById("det");
+      const map = document.getElementById("map");
+      function mapOn(el) { map.querySelectorAll(".on").forEach(x => x.classList.remove("on")); if (el) el.classList.add("on"); }
+      map.addEventListener("click", e => {
+        const n = e.target.closest(".node"), ed = e.target.closest(".edge");
+        if (n) { const id = n.dataset.part; const p = byId[id] || EXTRA[id]; if (!p) return; mapOn(n); det.innerHTML = partHTML(Object.assign({ id }, p), true); }
+        else if (ed) {
+          const L = LINKS[ed.dataset.link]; if (!L) return; mapOn(ed);
+          det.innerHTML = `<span class="chip">Link</span><h3>${esc(L[0])}</h3><div class="tbl"><table><tr><td>Physical layer</td><td>${esc(L[1])}</td></tr><tr><td>Protocol</td><td>${esc(L[2])}</td></tr><tr><td>Rate</td><td>${esc(L[3])}</td></tr><tr><td>Carries</td><td>${esc(L[4])}</td></tr></table></div>`;
+        }
+      });
+      document.addEventListener("click", e => { const b = e.target.closest("[data-go3d]"); if (!b) return; history.replaceState(null, "", "#3d"); showTab("3d"); setTimeout(() => selectPart(b.dataset.go3d), 60); });
+
+      /* ================= TREE ================= */
+      const TREE = ["Drone: Astramile hexacopter system", "Pixhawk 6X Pro + PX4 · Jetson Orin NX · ESP32 sensor node · 433 MHz telemetry · GCS and dashboard", [
+        ["Airframe and propulsion", "the fully built drone platform", [
+          ["Frame: ZD850-class carbon", "850 mm wheelbase, centre plates, standoffs, clear battery canopy"],
+          ["6 folding arms", "arm tube, clamp, hinge sleeve, motor mount"],
+          ["6 × 4006 380KV brushless motors", "6S, 3-phase from the ESCs, RPM through DShot telemetry"],
+          ["6 × ESC, 40–45 A, 6S", "DShot600 from FC MAIN outputs; telemetry: RPM, V, I, temperature"],
+          ["6 × 16-inch carbon propellers", "3 CW + 3 CCW (spec sheet says 15 × 5; confirm)"],
+          ["Landing gear", "leg mounts, leg tubes, skid tubes, foot tees, foam rings"]]],
+        ["Power and battery (BMS)", "", [
+          ["6S LiPo 15 Ah + XT90", "22.2 V nominal, 25.2 V full, about 333 Wh"],
+          ["Power distribution board", "battery → 6 ESCs and the converters"],
+          ["Holybro PM08-CAN power module", "pack V and I → FC over DroneCAN; 5.2 V to the FC"],
+          ["DC-DC converters", "5 V BEC (servo, ESP32, radios) · 12–19 V buck for the Jetson"],
+          ["Voltage and current sensor (INA226 + shunt)", "I²C → ESP32: an independent pack V and I reading"],
+          ["Battery temperature (NTC or DS18B20)", "on the pack → ESP32 ADC or 1-Wire"],
+          ["State of charge and time left", "PX4 estimator + Jetson Model 2 fusion"]]],
+        ["Flight controller: Pixhawk 6X Pro running PX4", "", [
+          ["Built inside", "", [
+            ["3 × IMU (accelerometer + gyro)", "ADIS16470, IIM-42652, ICM-45686"],
+            ["2 × barometer", "ICP20100, BMP388 → altitude (the altimeter function)"],
+            ["Magnetometer", "BMM150 (the GNSS-puck compass is used as primary)"],
+            ["Processors", "STM32H753 480 MHz FMU + STM32F103 IO"],
+            ["Secure element", "NXP EdgeLock SE050"],
+            ["microSD logger", "ULog .ulg files"]]],
+          ["Connected to the FC", "", [
+            ["RTK GNSS + compass (mosaic-X5 candidate)", "GPS1 UART, RTCM corrections in"],
+            ["DLVR airspeed sensor", "DroneCAN"],
+            ["ELRS RC receiver", "CRSF → RC IN"],
+            ["Remote ID module", "DroneCAN or UART"],
+            ["SiK 433 MHz telemetry radio", "TELEM1, MAVLink 2, 57600"],
+            ["Jetson Orin NX", "TELEM2 MAVLink 921600 + Ethernet uXRCE-DDS"],
+            ["Safety switch, buzzer, LED", "arming safety and status"],
+            ["6 ESCs", "MAIN outputs, DShot600"]]],
+          ["PX4 software inside", "", [
+            ["uORB", "internal publish/subscribe message bus"],
+            ["EKF2", "fuses IMU, barometer, compass, GNSS and airspeed → position and attitude"],
+            ["Commander and failsafe", "arming, modes, low battery, link loss, geofence"],
+            ["Navigator and MC controllers", "mission, RTL, position / attitude / rate control"],
+            ["Control allocator", "mixes the output to 6 motors (hexa X)"],
+            ["mavlink module", "MAVLink 2 streams on TELEM1 and TELEM2"],
+            ["uxrce_dds_client", "uORB ↔ ROS 2 topics on the Jetson"],
+            ["logger", "writes .ulg files to the SD card"]]]]],
+        ["Companion computer: Jetson Orin NX 16GB", "Ubuntu (JetPack), ROS 2", [
+          ["Hardware", "", [
+            ["Orin NX 16GB module", "8-core A78AE, 1024 CUDA + 32 Tensor cores, up to about 100 TOPS"],
+            ["Carrier board + NVMe SSD", "USB 3, Ethernet, UART, CSI, M.2"],
+            ["Heatsink + fan", "cooling for sustained AI load"],
+            ["TPM 2.0 (optional)", "SPI, secure boot and keys; exact part to confirm"]]],
+          ["Fixed to the Jetson", "", [
+            ["Intel RealSense D455", "RGB + depth + IMU over USB 3"],
+            ["360° servo pan cradle", "pans the D455; PWM from the ESP32"]]],
+          ["Scripts and their languages", "", [
+            ["mavlink-routerd (C++ daemon)", "splits the FC serial stream to UDP 14540 / 14550 / GCS"],
+            ["MAVROS or Micro XRCE-DDS agent (C++)", "MAVLink / uORB ↔ ROS 2 topics"],
+            ["esp32_bridge.py (Python: pyserial, rclpy)", "ESP32 frames → /bms and /env topics; servo commands"],
+            ["supervisor_node.py (Python, ROS 2 lifecycle)", "job file, segment A→B, time and altitude triggers"],
+            ["model1_maintenance.py (Python: XGBoost / LightGBM)", "vibration, motor, ESC and heat anomalies; always on"],
+            ["model2_battery_weather.py (Python)", "SoC, time left, events in the next 5 s, payload estimate; always on"],
+            ["model3_detector (Python or C++, TensorRT YOLO)", "object detection on the D455; triggered"],
+            ["telemetry_packer.py (Python: pymavlink)", "summaries → MAVLink over 433 MHz"],
+            ["Video recorder (GStreamer, NVENC)", "H.265 to NVMe, downloaded after landing"],
+            ["Recorder (ros2 bag MCAP + CSV)", "everything to the NVMe drive"]]]]],
+        ["ESP32-S3 sensor node", "C++ firmware (Arduino or ESP-IDF)", [
+          ["INA226 voltage + current", "I²C 400 kHz, shunt on the battery lead"],
+          ["Battery temperature sensor", "NTC on an ADC pin, or DS18B20 on 1-Wire"],
+          ["BME280", "air temperature, humidity, pressure (I²C)"],
+          ["Servo PWM output", "50 Hz, 500–2500 µs"],
+          ["Output to the Jetson", "USB serial 115200, JSON line or binary + CRC, 10 Hz"]]],
+        ["Sensors on the mast", "", [
+          ["DLVR airspeed + pitot", "DroneCAN to the FC; airspeed, not wind direction"],
+          ["BME280 in radiation shield", "to the ESP32; air density for payload and battery estimates"],
+          ["GNSS puck with compass", "top of the mast, away from power wiring"]]],
+        ["Communication and telemetry", "", [
+          ["FC ↔ Jetson", "UART MAVLink 2 921600 + Ethernet uXRCE-DDS"],
+          ["FC ↔ GCS (primary)", "SiK 433 MHz, MAVLink 2, about 57.6 kbit/s"],
+          ["Pilot RC", "ELRS 2.4 GHz, CRSF"],
+          ["CAN bus", "DroneCAN: PM08-CAN, DLVR, Remote ID"],
+          ["Remote ID broadcast", "Wi-Fi / Bluetooth, OpenDroneID (ASTM F3411)"],
+          ["RTK corrections", "base or NTRIP → GCS → MAVLink GPS_RTCM_DATA → FC"],
+          ["Telemetry data format", "binary MAVLink 2 on the radio → decoded at the GCS → JSON → WebSocket → dashboard"]]],
+        ["Ground control station", "", [
+          ["Hardware", "", [
+            ["GCS laptop / PC", "QGroundControl, mavlink-router, decoder"],
+            ["BenQ 27-inch monitor, keyboard and mouse", "from the hardware sheet"],
+            ["SiK V3 ground radio (USB)", "433 MHz pair of the air unit"],
+            ["RadioMaster TX16S Mk II (ELRS)", "pilot transmitter"],
+            ["RTK base station / NTRIP", "quote from Multi D"],
+            ["Long-range antennas", "model and legality to confirm"],
+            ["Remote ID receiver", "ESP32-S3 OpenDroneID scanner or phone app"]]],
+          ["Software", "", [
+            ["QGroundControl", "mission upload, flight display, .tlog"],
+            ["GCS server (FastAPI + PostgreSQL)", "decoder, Module 27 API, log database"],
+            ["WebSocket server", "pushes JSON to the dashboard"]]]]],
+        ["Dashboard", "", [
+          ["Mission map", "draw the route, mark segment A → B, altitude, time window"],
+          ["ML model selection", "choose models per segment, threshold and schedule"],
+          ["Data to collect", "RGB, depth, IMU, battery, environment, detections"],
+          ["Live view", "position, attitude, battery, SoC, payload, detections"],
+          ["Model override", "FORCE_ON / FORCE_OFF (never flight commands)"],
+          ["Alerts", "maintenance, battery events, link quality"],
+          ["Logs and replay", ".ulg, .tlog, MCAP, CSV, database"]]],
+        ["Module 27 battery management", "", [
+          ["Register pack", "POST /api/v1/batteries/packs"],
+          ["Custody and movement", "POST …/packs/{id}/custody"],
+          ["Charging session", "POST /api/v1/batteries/charge-sessions"],
+          ["Charging result", "POST …/charge-sessions/{id}/results"],
+          ["Quarantine", "POST …/packs/{id}/holds"],
+          ["Readiness", "GET …/packs/{id}/readiness → Available / Inspection required / Quarantined"]]],
+        ["Safety and compliance", "", [
+          ["PX4 failsafes stay independent of ML", "low battery, link loss, geofence, RTL"],
+          ["Remote ID is not IFF", "IFF is a separate workstream approved by the authority"],
+          ["WPC / ETA radio approval", "433 MHz use is not automatically authorised"],
+          ["DGCA / Digital Sky", "registration and permissions"]]],
+        ["Not used in this build", "radar, LiDAR, thermal / RGB gimbal, optical flow, rangefinder, wind sensor, IP video datalink"]
+      ]];
+      const treeEl = document.getElementById("tree");
+      const order = []; // DFS li list
+      function build(node, depth) {
+        const [label, detail, kids] = node;
+        const li = document.createElement("li");
+        li.className = (kids && kids.length ? "" : "leaf ") + (depth === 0 ? "root open" : depth === 1 ? "d1" : "");
+        li.innerHTML = `<button class="nb" aria-expanded="${depth === 0}"><span class="ar">▸</span><span><span class="lb">${esc(label)}</span>${detail ? `<span class="dt">${esc(detail)}</span>` : ""}</span></button>`;
+        li.dataset.depth = depth;
+        order.push(li);
+        if (kids && kids.length) { const ul = document.createElement("ul"); kids.forEach(k => ul.appendChild(build(k, depth + 1))); li.appendChild(ul); }
+        return li;
+      }
+      const topUl = document.createElement("ul"); topUl.appendChild(build(TREE, 0)); treeEl.appendChild(topUl);
+      let revealed = 0;
+      function setOpen(li, open) { if (li.classList.contains("leaf")) return; li.classList.toggle("open", open); li.querySelector(":scope>.nb").setAttribute("aria-expanded", open); }
+      function hideAll() { order.forEach((li, i) => { if (i > 0) li.hidden = true; setOpen(li, i === 0); li.classList.remove("fresh"); }); revealed = 1; }
+      function revealTo(n) {
+        for (let i = revealed; i < Math.min(n, order.length); i++) {
+          const li = order[i]; li.hidden = false; li.classList.remove("fresh"); void li.offsetWidth; li.classList.add("fresh");
+          let p = li.parentElement.closest("li"); while (p) { setOpen(p, true); p = p.parentElement.closest("li"); }
+        }
+        revealed = Math.min(n, order.length);
+        const lastLi = order[revealed - 1]; if (lastLi && tTree) lastLi.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+      let tTree = null;
+      function stopTree() { if (tTree) { clearInterval(tTree); tTree = null; } }
+      hideAll();
+      treeEl.addEventListener("click", e => {
+        const b = e.target.closest(".nb"); if (!b) return; const li = b.parentElement;
+        if (li.classList.contains("root") && revealed <= 1) { startTree(); return; }
+        if (li.classList.contains("leaf")) return;
+        const willOpen = !li.classList.contains("open");
+        if (willOpen) { li.querySelectorAll(":scope>ul>li").forEach(c => c.hidden = false); revealed = Math.max(revealed, order.indexOf(li) + 1); }
+        setOpen(li, willOpen);
+      });
+      function startTree() { stopTree(); hideAll(); tTree = setInterval(() => { if (revealed >= order.length) { stopTree(); return; } revealTo(revealed + 1); }, 420); }
+      document.getElementById("trDrone").addEventListener("click", startTree);
+      document.getElementById("trNext").addEventListener("click", () => { stopTree(); revealTo(revealed + 1); });
+      document.getElementById("trBranch").addEventListener("click", () => {
+        stopTree();
+        let i = revealed + 1; // reveal up to the start of the next top-level branch
+        while (i < order.length && order[i].dataset.depth !== "1") i++;
+        revealTo(i);
+      });
+      document.getElementById("trAll").addEventListener("click", () => { stopTree(); order.forEach(li => { li.hidden = false; li.classList.remove("fresh"); setOpen(li, true); }); revealed = order.length; });
+      document.getElementById("trNone").addEventListener("click", () => { stopTree(); hideAll(); });
+
+      /* ================= WORKFLOW ================= */
+      const LANE = { dash: ["Dashboard", "k-dash"], gcs: ["GCS", "k-gcs"], link: ["Radio link", "k-link"], jet: ["Jetson", "k-jet"], fc: ["Flight controller", "k-fc"], esp: ["ESP32 sensors", "k-esp"], bat: ["Battery / Module 27", "k-bat"] };
+      const STEPS = [
+        { ph: "Before flight: plan on the ground" },
+        { l: ["bat", "dash"], t: "Check the battery is ready", s: "Module 27 readiness says the pack is Available before it goes on the aircraft.", d: ["GET /api/v1/batteries/packs/{id}/readiness → Available / Inspection required / Quarantined", "Custody is moved to the aircraft (installed), so the pack cannot also appear in charging inventory", "A pack on hold stays blocked even if it reports full charge"] },
+        { l: ["dash", "gcs"], t: "Draw the mission and mark segment A→B", s: "Route, altitude and the stretch where the ML model should run, plus a time window.", d: ["The flight route is uploaded to PX4 by QGroundControl with the MAVLink mission protocol (MISSION_COUNT → MISSION_ITEM_INT → MISSION_ACK)", "Segment A→B is defined by its start and end waypoints plus a corridor width (or a polygon)", "Time window, for example 10:30–10:50, and a minimum altitude, for example 15 m"] },
+        { l: ["dash"], t: "Choose the ML models and the data to collect", s: "Pick models for the segment, the confidence threshold, and what to record and stream live.", d: ["Model catalogue: object detection (TensorRT YOLO variants), predictive maintenance, battery and weather", "Data checkboxes: RGB, depth, IMU, battery, environment, detections", "Live stream: detection summaries and battery over 433 MHz; video is recorded on board", "Saved as a job file (example below)"] },
+        { l: ["gcs", "jet"], t: "Send the job to the Jetson before take-off", s: "While still on the ground, over Wi-Fi or an Ethernet cable to the Jetson, not over the 433 MHz link.", d: ["REST/HTTPS from the GCS server to a small API on the Jetson, or a ROS 2 service", "The supervisor checks the model file is on the NVMe and that its version and checksum match (Module 35), and that there is enough GPU memory and storage", "The Jetson answers READY, and the dashboard shows the job as armed"] },
+        { l: ["fc", "esp"], t: "Pre-flight checks", s: "PX4 pre-arm checks, sensors live, links up.", d: ["PX4: EKF healthy, GNSS RTK fix, compass, battery level, RC link, safety switch", "Remote ID broadcasting; the Remote ID receiver sees it", "SiK link quality in QGC; Jetson seen (component 191)", "ESP32 frames arriving at 10 Hz with ok = 1"] },
+        { ph: "Flight" },
+        { l: ["jet"], t: "Power on: the Jetson starts its services", s: "systemd starts everything automatically.", d: ["1. mavlink-routerd (serial ↔ UDP)", "2. MAVROS or the Micro XRCE-DDS agent", "3. esp32_bridge.py", "4. supervisor_node.py (drone-autonomy.service)", "Model 1 (maintenance) and Model 2 (battery and weather) become ACTIVE; Model 3 (detection) stays INACTIVE with the camera and GPU idle, which saves about 8–15 W"] },
+        { l: ["fc"], t: "Arm and take off", s: "The pilot arms; PX4 flies the mission in AUTO.MISSION mode.", d: ["Only the flight controller commands the motors", "The pilot can take over with the TX16S at any time", "PX4 failsafes (low battery, RC or data-link loss, geofence) work whether or not the Jetson is running"] },
+        { l: ["fc", "link", "gcs"], t: "Telemetry flows continuously", s: "FC → SiK → GCS: binary MAVLink 2. The GCS decodes it to JSON for the dashboard.", d: ["ATTITUDE 10 Hz, GLOBAL_POSITION_INT 5 Hz, GPS_RAW_INT 2 Hz, BATTERY_STATUS 1 Hz, VFR_HUD 4 Hz", "The Jetson adds ESP32 values (pack_v, pack_i, pack_t, air_t) and estimates (soc_est, t_left, payload_kg) as NAMED_VALUE_FLOAT, which the FC forwards", "GCS: pymavlink decode → JSON → WebSocket → dashboard tiles. Raw frames are saved to .tlog"] },
+        { l: ["jet"], t: "Aircraft enters segment A: the model starts", s: "The supervisor checks position, time and altitude, and starts the chosen model.", d: ["Inside the A→B corridor (point-in-polygon test on GLOBAL_POSITION_INT)", "Within the time window, relative altitude ≥ 15 m, and armed", "Starts the D455 streams, loads the TensorRT engine and starts the servo pan pattern", "Sends STATUSTEXT \"Model 3 ACTIVE seg A-B\" to the GCS"] },
+        { l: ["jet", "esp"], t: "Inference and recording inside the segment", s: "Detections are geotagged with the aircraft's position and attitude and saved to NVMe.", d: ["YOLO on RGB frames at about 20–30 fps, with depth giving the distance to each object", "Geotag = FC position + attitude + servo angle + depth", "Recorder writes MCAP (camera, depth, IMU, ESP32) and CSV", "Summary (class, count, confidence, position) sent at 1 Hz over MAVLink on the 433 MHz link; full detections and video stay on the NVMe until landing"] },
+        { l: ["dash"], t: "Live dashboard", s: "The operator watches detections, battery, payload estimate and health.", d: ["Map with the aircraft position and detections (no live video: the 433 MHz link is too slow for it)", "Battery: SoC from PX4 and Model 2, time left, pack temperature, Wh used in this segment", "Payload estimate and maintenance alerts", "FORCE_ON / FORCE_OFF for the model; no flight commands from the dashboard"] },
+        { l: ["jet"], t: "Aircraft leaves at B: the model stops", s: "Leaving the corridor, the time window ending, or descending below 12 m for 5 s stops the model.", d: ["Model 3 → INACTIVE, camera streams stopped, GPU memory freed, servo parked", "Models 1 and 2 keep running", "Segment statistics (detections, Wh used, time) are written to the record"] },
+        { ph: "Return and after flight" },
+        { l: ["fc"], t: "Return and land", s: "PX4 finishes the mission or flies RTL, then lands and disarms.", d: ["Low battery, link loss or geofence breach trigger PX4 failsafes, independent of the ML stack", "On disarm the Jetson stops everything except logging and flushes its files"] },
+        { l: ["gcs"], t: "Collect the logs", s: ".ulg from the FC, .tlog from QGC, MCAP/CSV from the Jetson, all into the server.", d: ["Ingestion (Module 10), replay (Module 12), reports", "CSV features are added to the training sets for Models 1 and 2 (real flights replace the synthetic datasets)"] },
+        { l: ["bat"], t: "Battery after flight: Module 27", s: "Remove the pack, record custody, charge, record the result.", d: ["POST …/custody (aircraft → charging area)", "POST /api/v1/batteries/charge-sessions (one open session per pack and bay)", "POST …/results: a failed or inconsistent result quarantines the pack", "Cycle count and the maintenance model's notes update the fleet health record"] }
+      ];
+      const stepsEl = document.getElementById("steps");
+      let n = 0, html = "";
+      STEPS.forEach(s => {
+        if (s.ph) { html += `<div class="phase">${esc(s.ph)}</div>`; return; }
+        n++;
+        html += `<article class="step" data-i="${n - 1}"><div class="num">${n}</div><div><div class="row" style="gap:6px">${s.l.map(k => `<span class="ln-chip ${LANE[k][1]}">${LANE[k][0]}</span>`).join("")}</div><h4>${esc(s.t)}</h4><p>${esc(s.s)}</p><button class="tg" aria-expanded="false">Details</button><div class="more"><ul>${s.d.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></div></article>`;
+      });
+      stepsEl.innerHTML = `<div class="steps" id="stepsInner">${html}</div>`;
+      const sInner = document.getElementById("stepsInner");
+      const cards = [...sInner.querySelectorAll(".step")];
+      let wI = -1, wTimer = null;
+      const wCount = document.getElementById("wCount");
+      function wShow(i) {
+        wI = Math.max(0, Math.min(cards.length - 1, i));
+        sInner.classList.add("playing");
+        cards.forEach((c, k) => { c.classList.toggle("cur", k === wI); c.classList.toggle("done", k < wI); if (k === wI) { c.classList.add("open"); c.querySelector(".tg").setAttribute("aria-expanded", "true"); } });
+        wCount.textContent = `Step ${wI + 1} of ${cards.length}`;
+        cards[wI].scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      }
+      function wStop() { if (wTimer) { clearInterval(wTimer); wTimer = null; document.getElementById("wPlay").textContent = "Play step by step"; } }
+      document.getElementById("wPlay").addEventListener("click", e => {
+        if (wTimer) { wStop(); return; }
+        e.currentTarget.textContent = "Pause";
+        wShow(wI < 0 || wI >= cards.length - 1 ? 0 : wI + 1);
+        wTimer = setInterval(() => { if (wI >= cards.length - 1) { wStop(); return; } wShow(wI + 1); }, 4200);
+      });
+      document.getElementById("wNext").addEventListener("click", () => { wStop(); wShow(wI + 1); });
+      document.getElementById("wPrev").addEventListener("click", () => { wStop(); wShow(wI - 1); });
+      document.getElementById("wAll").addEventListener("click", () => { wStop(); sInner.classList.remove("playing"); cards.forEach(c => c.classList.remove("cur", "done")); wI = -1; wCount.textContent = ""; });
+      document.getElementById("wOpen").addEventListener("click", e => { const open = e.currentTarget.textContent.startsWith("Open"); cards.forEach(c => { c.classList.toggle("open", open); c.querySelector(".tg").setAttribute("aria-expanded", open); }); e.currentTarget.textContent = open ? "Close all details" : "Open all details"; });
+      sInner.addEventListener("click", e => { const b = e.target.closest(".tg"); if (!b) return; const c = b.closest(".step"); const o = !c.classList.contains("open"); c.classList.toggle("open", o); b.setAttribute("aria-expanded", o); });
+
+      /* ================= START ================= */
+      init3d();
+      const h0 = location.hash.slice(1);
+      showTab(["3d", "flowchart", "workflow", "data"].includes(h0) ? h0 : "3d");
+    }
+  </script>
+</body>
+
+</html>
